@@ -292,7 +292,8 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
     setCombo(0)
     if (rush) { rush.onMistake(); setHintLevel(2) } else setHintLevel((h) => Math.max(h, drill && mistakes >= 1 ? 2 : 1))
     // the hint is the PURPOSE of the book move, so you can work it out
-    const purpose = expected.length ? explainMove(fen, expected[0], lastVerbose(history)).reasons[0]?.text : null
+    // ...without naming squares, so you still work the move out yourself
+    const purpose = expected.length ? explainMove(fen, expected[0], lastVerbose(history)).reasons[0]?.text.replace(/ \(no [^)]*\)/, '').replace(/ (on|to|from) [a-h][1-8]/g, '').replace(/^./, (c) => c.toLowerCase()) : null
     setMsg({ kind: 'bad', text: `${mv.san} is not the book move here.${purpose ? ` Look for a move that does this: ${purpose.replace(/\.$/, '')}.` : ''}${mistakes >= 1 && !rush ? ' The hint shows the piece.' : ''}` })
     return false
   }
@@ -495,7 +496,7 @@ function Rush({ onBack, onPlayOut }) {
           <div className="rush-result">
             <strong className="rush-score">{run.score}</strong>
             <span>{run.best ? '🏆 New best score!' : `Best: ${best}`}</span>
-            <span className="small muted">{run.lines} line{run.lines === 1 ? '' : 's'} finished · {run.lives > 0 ? 'time up' : 'out of lives'} · +{run.score} XP</span>
+            <span className="small muted">{run.lines} line{run.lines === 1 ? '' : 's'} finished · {run.stopped ? 'stopped' : run.lives > 0 ? 'time up' : 'out of lives'} · +{run.score} XP</span>
           </div>
         ) : (
           <p className="small">Play as many lines from memory as you can in <strong>3 minutes</strong>. Every right move is 1 point, every finished line +5 (+10 if perfect). Wrong moves cost a life - you have 3. Best so far: <strong>{best}</strong>.</p>
@@ -516,7 +517,7 @@ function Rush({ onBack, onPlayOut }) {
     </div>
   )
   return (
-    <Trainer key={`rush-${run.n}`} course={run.item.course} mode="review" lineIdx={run.item.lineIdx} onBack={() => setRun(finish(run))} onPlayOut={onPlayOut}
+    <Trainer key={`rush-${run.n}`} course={run.item.course} mode="review" lineIdx={run.item.lineIdx} onBack={() => setRun(finish({ ...run, stopped: true }))} onPlayOut={onPlayOut}
       rush={{
         hud,
         onMove: () => setRun((r) => ({ ...r, score: r.score + 1 })),
