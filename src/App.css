@@ -1062,3 +1062,23 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .punish-card h3 { margin: 0 0 4px; }
 .punish-card p { margin: 0 0 4px; }
 .pv-line { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; margin: 0; }
+
+/* ---- endgame course */
+.eg-course { display: grid; gap: 16px; }
+.eg-course .card { margin: 0; }
+.eg-hero { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.eg-hero > div { flex: 1 1 320px; }
+.eg-chapter h3 { margin-bottom: 4px; }
+.eg-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+.eg-lesson-card { display: grid; gap: 6px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.eg-lesson-card:hover { border-color: var(--accent); }
+.eg-lesson-card.complete { border-left: 4px solid #50a03c; }
+.eg-lesson { display: grid; gap: 12px; }
+.eg-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.eg-dot { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); font-size: 1rem; cursor: pointer; padding: 0; }
+.eg-dot.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.eg-dot.done { background: color-mix(in srgb, #50a03c 22%, var(--surface)); }
+.eg-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.eg-text h4 { margin: 0 0 6px; }
+.eg-text p { margin: 0 0 8px; line-height: 1.5; }
+.eg-stars { color: #e8b94f; font-size: 1.2rem; letter-spacing: 2px; margin-left: 6px; }
