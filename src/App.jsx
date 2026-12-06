@@ -1,3 +1,4 @@
+import InstallApp from './InstallApp'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAllGames, fetchProfile, toRow } from './chessApi'
 import Mandala from './Mandala'
@@ -300,6 +301,7 @@ export default function App() {
           {page !== 'review' && <button className="link-btn hero-alt" onClick={() => openReview(null)}>Review a game from a PGN file →</button>}
           {page !== 'puzzles' && <button className="link-btn hero-alt" onClick={() => setPage('puzzles')}>My puzzles{puzzles.puzzles.length ? ` (${puzzles.puzzles.length})` : ''} →</button>}
           {page !== 'play' && <button className="link-btn hero-alt" onClick={() => setPage('play')}>Play a bot →</button>}
+          <InstallApp />
           {page !== 'openings' && <button className="link-btn hero-alt" onClick={() => setPage('openings')}>Practise openings →</button>}
           {page !== 'lessons' && <button className="link-btn hero-alt" onClick={() => setPage('lessons')}>Lessons →</button>}
           {page !== 'train' && <button className="link-btn hero-alt" onClick={() => setPage('train')}>Notation &amp; blindfold →</button>}

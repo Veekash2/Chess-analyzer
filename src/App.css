@@ -1019,3 +1019,5 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .blind-moves { max-height: 220px; overflow-y: auto; }
 .train-setup h5 { margin: 12px 0 6px; }
 .train-setup .big-green { margin-top: 12px; }
+.install-btn { font-weight: 700; }
+.install-help { flex-basis: 100%; margin: 4px 0 0; }
