@@ -249,13 +249,14 @@ function Game({ setup, onExit, onReview }) {
   const game = gameRef.current
   const myTurn = !result && game.turn() === me && !thinking
   // think-first mode: when your turn started, a pending move waiting for confirmation, and stats
-  const turnStart = useRef(Date.now())
+  const turnStart = useRef({ fen: null, t: Date.now() }) // when this position appeared on your turn
   const [pending, setPending] = useState(null) // { from, to, san }
   const [nowTick, setNowTick] = useState(Date.now())
   const thinkStats = useRef({ early: 0, changed: 0, confirmed: 0 })
-  useEffect(() => { if (myTurn) { turnStart.current = Date.now(); setPending(null) } }, [myTurn, fen])
+  if (myTurn && turnStart.current.fen !== fen) turnStart.current = { fen, t: Date.now() } // a new position: the clock restarts right away
+  useEffect(() => { if (myTurn) setPending(null) }, [myTurn, fen])
   useEffect(() => { if (!think || !myTurn) return; const t = setInterval(() => setNowTick(Date.now()), 250); return () => clearInterval(t) }, [think, myTurn])
-  const thinkLeft = think && myTurn ? Math.max(0, Math.ceil(think.secs - (nowTick - turnStart.current) / 1000)) : 0
+  const thinkLeft = think && myTurn ? Math.min(think.secs, Math.max(0, Math.ceil(think.secs - (Math.max(nowTick, turnStart.current.t) - turnStart.current.t) / 1000))) : 0
 
   const finishIfOver = useCallback(() => {
     const g = gameRef.current
@@ -387,7 +388,7 @@ function Game({ setup, onExit, onReview }) {
     if (think && !confirmed) {
       let test
       try { test = new Chess(game.fen()).move({ from, to, promotion: 'q' }) } catch { return false }
-      if ((Date.now() - turnStart.current) / 1000 < think.secs) { thinkStats.current.early++; setSel(null); setNowTick(Date.now()); return false }
+      if (turnStart.current.fen !== game.fen() || (Date.now() - turnStart.current.t) / 1000 < think.secs) { thinkStats.current.early++; setSel(null); setNowTick(Date.now()); return false }
       if (think.confirm) { setPending({ from, to, san: test.san }); setSel(null); return false }
     }
     if (confirmed) thinkStats.current.confirmed++
