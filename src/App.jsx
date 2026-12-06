@@ -22,6 +22,7 @@ const loadScoutView = () => import('./scout/ScoutView')
 const loadTrainView = () => import('./train/TrainView')
 const loadEndgameView = () => import('./endgames/EndgameView')
 const loadTacticsView = () => import('./tactics/TacticsView')
+const loadCalcView = () => import('./calc/CalcView')
 const InsightsView = lazy(loadInsightsView)
 const ReviewView = lazy(loadReviewView)
 const CompareView = lazy(loadCompareView)
@@ -33,11 +34,12 @@ const ScoutView = lazy(loadScoutView)
 const TrainView = lazy(loadTrainView)
 const EndgameView = lazy(loadEndgameView)
 const TacticsView = lazy(loadTacticsView)
+const CalcView = lazy(loadCalcView)
 const PageLoading = () => <div className="card page-loading muted">Loading...</div>
 const Page = ({ children }) => <Suspense fallback={<PageLoading />}>{children}</Suspense>
 if (typeof window !== 'undefined') {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500))
-  window.addEventListener('load', () => idle(() => [loadInsightsView, loadReviewView, loadCompareView, loadPuzzlesView, loadPlayView, loadOpeningsView, loadLessonsView, loadScoutView, loadTrainView, loadEndgameView, loadTacticsView].forEach((f) => f())))
+  window.addEventListener('load', () => idle(() => [loadInsightsView, loadReviewView, loadCompareView, loadPuzzlesView, loadPlayView, loadOpeningsView, loadLessonsView, loadScoutView, loadTrainView, loadEndgameView, loadTacticsView, loadCalcView].forEach((f) => f())))
 }
 
 const LIMITS = [['all', 'All'], [100, '100'], [200, '200'], [500, '500'], [1000, '1,000'], [2000, '2,000']]
@@ -309,6 +311,7 @@ export default function App() {
           <InstallApp />
           {page !== 'openings' && <button className="link-btn hero-alt" onClick={() => setPage('openings')}>Practise openings →</button>}
           {page !== 'lessons' && <button className="link-btn hero-alt" onClick={() => setPage('lessons')}>Lessons →</button>}
+          {page !== 'calc' && <button className="link-btn hero-alt" onClick={() => setPage('calc')}>Calculation →</button>}
           {page !== 'tactics' && <button className="link-btn hero-alt" onClick={() => setPage('tactics')}>Tactics →</button>}
           {page !== 'endgames' && <button className="link-btn hero-alt" onClick={() => setPage('endgames')}>Endgames →</button>}
           {page !== 'train' && <button className="link-btn hero-alt" onClick={() => setPage('train')}>Notation &amp; blindfold →</button>}
@@ -354,9 +357,9 @@ export default function App() {
 
       {status === 'done' && rows.length === 0 && <section className="card"><p>This player has no public games yet.</p></section>}
 
-      {(hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics'].includes(page) || puzzles.puzzles.length > 0) && (
+      {(hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(page) || puzzles.puzzles.length > 0) && (
         <nav className="page-tabs" role="tablist" ref={tabsRef}>
-          {[['overview', 'Overview'], ['insights', 'Insights'], ['review', 'Game Review'], ['puzzles', 'Puzzles'], ['play', 'Play bots'], ['openings', 'Openings'], ['lessons', 'Lessons'], ['tactics', 'Tactics'], ['endgames', 'Endgames'], ['train', 'Notation & Blindfold'], ['compare', 'Compare'], ['scout', 'Scout']].filter(([k]) => hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics'].includes(k)).map(([k, label]) => (
+          {[['overview', 'Overview'], ['insights', 'Insights'], ['review', 'Game Review'], ['puzzles', 'Puzzles'], ['play', 'Play bots'], ['openings', 'Openings'], ['lessons', 'Lessons'], ['tactics', 'Tactics'], ['calc', 'Calculation'], ['endgames', 'Endgames'], ['train', 'Notation & Blindfold'], ['compare', 'Compare'], ['scout', 'Scout']].filter(([k]) => hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(k)).map(([k, label]) => (
             <button key={k} role="tab" aria-selected={page === k} className={page === k ? 'page-tab active' : 'page-tab'} onClick={() => setPage(k)}>
               {label}
               {k === 'puzzles' && puzzles.puzzles.some((p) => p.status !== 'solved') && <span className="badge">{puzzles.puzzles.filter((p) => p.status !== 'solved').length}</span>}
@@ -386,10 +389,11 @@ export default function App() {
       {page === 'train' && <Page><TrainView /></Page>}
       {page === 'endgames' && <Page><EndgameView /></Page>}
       {page === 'tactics' && <Page><TacticsView /></Page>}
+      {page === 'calc' && <Page><CalcView /></Page>}
       {page === 'scout' && <Page><ScoutView target={scoutTarget} onPlayFriend={(id) => { try { localStorage.setItem('smc-bot-last', id) } catch { /* ignore */ } setBotStart(null); setPage('play'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} me={fetchedFor || null} suggestions={topOpponents} onPlayOut={(s) => { setBotStart(s); setPage('play') }} onOpenings={() => { setPage('openings'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} /></Page>}
       {page === 'compare' && <Page><CompareView me={fetchedFor || null} suggestions={topOpponents} onScout={(name) => { setScoutTarget({ name }); setPage('scout'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} /></Page>}
 
-      {hasData && !['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics'].includes(page) && (
+      {hasData && !['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(page) && (
         <>
           <div className="toolbar">
             <div className="tabs" role="tablist">

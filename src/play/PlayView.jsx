@@ -58,6 +58,8 @@ function BotPicker({ onStart, start }) {
   const [botId, setBotId] = useState(() => { try { return localStorage.getItem('smc-bot-last') || 'haathi' } catch { return 'haathi' } })
   const [color, setColor] = useState('w')
   const [assist, setAssist] = useState(true)
+  const [think, setThink] = useState(() => { try { return JSON.parse(localStorage.getItem('smc-think-first') || 'null') } catch { return null } }) // null | { secs, confirm }
+  const chooseThink = (v) => { setThink(v); try { localStorage.setItem('smc-think-first', JSON.stringify(v)) } catch { /* ignore */ } }
   const [tc, setTc] = useState(savedTc)
   const chooseTc = (v) => { setTc(v); try { localStorage.setItem(TC_KEY, JSON.stringify(v)) } catch { /* ignore */ } }
   const beaten = getBeaten()
@@ -154,7 +156,17 @@ function BotPicker({ onStart, start }) {
           <button className={`tc-btn wide ${tc ? '' : 'on'}`} aria-pressed={!tc} onClick={() => chooseTc(null)}>No clock - take your time</button>
         </div>
         <label className="check small"><input type="checkbox" checked={assist} onChange={(e) => setAssist(e.target.checked)} /> Allow hints and takebacks</label>
-        <button className="big-green" onClick={() => onStart({ bot, color: start ? start.color : color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color, assist, tc, startMoves: start?.moves })}>
+        <div className="think-setup">
+          <label className="check small"><input type="checkbox" checked={!!think} onChange={(e) => chooseThink(e.target.checked ? { secs: 10, confirm: true } : null)} /> <strong>Think-first mode</strong> - stop rushing: a minimum thinking time and a blunder check before every move</label>
+          {think && (
+            <div className="think-opts small">
+              <span>Think at least</span>
+              {[5, 10, 20].map((n) => <button key={n} className={`tc-btn ${think.secs === n ? 'on' : ''}`} onClick={() => chooseThink({ ...think, secs: n })}>{n}s</button>)}
+              <label className="check"><input type="checkbox" checked={think.confirm} onChange={(e) => chooseThink({ ...think, confirm: e.target.checked })} /> Confirm each move after a blunder check</label>
+            </div>
+          )}
+        </div>
+        <button className="big-green" onClick={() => onStart({ bot, color: start ? start.color : color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color, assist, tc, think, startMoves: start?.moves })}>
           <IconStar size={22} /> Play {bot.name}{tc ? ` · ${tcLabel(tc)}` : ''}
         </button>
       </section>
@@ -165,7 +177,7 @@ function BotPicker({ onStart, start }) {
 /* ------------------------------------------------------------------ the game */
 function Game({ setup, onExit, onReview }) {
   const customPieces = useCustomPieces()
-  const { bot, color: me, assist, tc } = setup
+  const { bot, color: me, assist, tc, think } = setup
   const botColor = me === 'w' ? 'b' : 'w'
   const [wrap, W] = useWidth(520)
   const [vh, setVh] = useState(typeof window !== 'undefined' ? window.innerHeight : 900)
@@ -236,6 +248,14 @@ function Game({ setup, onExit, onReview }) {
 
   const game = gameRef.current
   const myTurn = !result && game.turn() === me && !thinking
+  // think-first mode: when your turn started, a pending move waiting for confirmation, and stats
+  const turnStart = useRef(Date.now())
+  const [pending, setPending] = useState(null) // { from, to, san }
+  const [nowTick, setNowTick] = useState(Date.now())
+  const thinkStats = useRef({ early: 0, changed: 0, confirmed: 0 })
+  useEffect(() => { if (myTurn) { turnStart.current = Date.now(); setPending(null) } }, [myTurn, fen])
+  useEffect(() => { if (!think || !myTurn) return; const t = setInterval(() => setNowTick(Date.now()), 250); return () => clearInterval(t) }, [think, myTurn])
+  const thinkLeft = think && myTurn ? Math.max(0, Math.ceil(think.secs - (nowTick - turnStart.current) / 1000)) : 0
 
   const finishIfOver = useCallback(() => {
     const g = gameRef.current
@@ -362,8 +382,16 @@ function Game({ setup, onExit, onReview }) {
     })()
   }, [fen, result]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const playMove = (from, to) => {
+  const playMove = (from, to, confirmed = false) => {
     if (!myTurn) return false
+    if (think && !confirmed) {
+      let test
+      try { test = new Chess(game.fen()).move({ from, to, promotion: 'q' }) } catch { return false }
+      if ((Date.now() - turnStart.current) / 1000 < think.secs) { thinkStats.current.early++; setSel(null); setNowTick(Date.now()); return false }
+      if (think.confirm) { setPending({ from, to, san: test.san }); setSel(null); return false }
+    }
+    if (confirmed) thinkStats.current.confirmed++
+    setPending(null)
     let mv
     try { mv = game.move({ from, to, promotion: 'q' }) } catch { return false }
     punch(me)
@@ -470,11 +498,26 @@ function Game({ setup, onExit, onReview }) {
               onSquareClick={tap} onPieceClick={(p, sq) => tap(sq)}
               onPieceDragBegin={(p, sq) => { if (myTurn && p[0] === me) setSel(sq) }} onPieceDragEnd={() => setSel(null)}
               customSquareStyles={styles}
-              customArrows={hint ? [[hint.slice(0, 2), hint.slice(2, 4), 'rgba(80,160,60,0.9)']] : []}
+              customArrows={pending ? [[pending.from, pending.to, 'rgba(227,150,30,0.9)']] : hint ? [[hint.slice(0, 2), hint.slice(2, 4), 'rgba(80,160,60,0.9)']] : []}
               customPieces={customPieces} customDarkSquareStyle={{ backgroundColor: 'var(--rb-dark)', backgroundImage: 'var(--rb-dark-img, none)' }} customLightSquareStyle={{ backgroundColor: 'var(--rb-light)', backgroundImage: 'var(--rb-light-img, none)' }}
               animationDuration={200}
             />
           </div>
+          {think && myTurn && (
+            pending ? (
+              <div className="think-bar confirm" role="status">
+                <span>You want to play <strong>{pending.san}</strong>. Blunder check: what is their <strong>most forcing reply</strong> - every check, capture and threat? Is anything of yours left hanging?</span>
+                <div className="think-btns">
+                  <button className="big-green slim" onClick={() => playMove(pending.from, pending.to, true)}>Confirm {pending.san}</button>
+                  <button className="secondary slim" onClick={() => { thinkStats.current.changed++; setPending(null) }}>Change my mind</button>
+                </div>
+              </div>
+            ) : (
+              <div className={`think-bar ${thinkLeft ? 'wait' : 'ready'}`} role="status">
+                {thinkLeft ? <>⏳ <strong>{thinkLeft}s</strong> - calculate first: their checks, captures and threats, then yours. Follow your best line 3 moves deep.</> : <>✅ You can move now{think.confirm ? ' - you\'ll confirm it after a blunder check' : ''}.</>}
+              </div>
+            )
+          )}
           <div className="player-bar"><i className={`piece ${me === 'w' ? 'white' : 'black'}`} /><strong>You</strong><span className="you-tag">you</span>
             <span className="player-extra">{tc && <Clock ms={live(me)} active={!result && clk.current.since != null && game.turn() === me} low={live(me) < Math.min(20000, tc[0] * 6000)} />}<button className="icon-btn" onClick={() => setFlipped(!flipped)} title="Flip board" aria-label="Flip board"><IconFlip /></button></span>
           </div>
@@ -485,6 +528,13 @@ function Game({ setup, onExit, onReview }) {
             <div className={`game-over ${result.winner}`}>
               <strong>{result.text}</strong>
               <span>{result.reason}</span>
+              {think && (
+                <span className="small think-summary">
+                  Think-first: {thinkStats.current.early} too-quick move{thinkStats.current.early === 1 ? '' : 's'} stopped
+                  {think.confirm ? `, ${thinkStats.current.changed} time${thinkStats.current.changed === 1 ? '' : 's'} you changed your mind after the blunder check` : ''}.
+                  {thinkStats.current.changed > 0 ? ' Changing your mind is the habit working!' : ''}
+                </span>
+              )}
             </div>
           ) : (
             <div className={`solver-msg ${myTurn ? '' : 'good'}`}>{myTurn ? `Your move${game.isCheck() ? ' - you are in check!' : ''}` : `${bot.name} to move`}</div>
