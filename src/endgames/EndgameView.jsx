@@ -30,7 +30,7 @@ const evalWords = (s, goal) => {
   if (s <= -9000) return 'a forced mate against you'
   if (s >= 300) return `winning for you (+${(s / 100).toFixed(1)})`
   if (s <= -300) return `lost for you (${(s / 100).toFixed(1)})`
-  return goal === 'draw' ? 'still a draw' : `only a draw now (${s >= 0 ? '+' : ''}${(s / 100).toFixed(1)})`
+  return goal === 'draw' ? 'still a draw' : `only a draw (${s >= 0 ? '+' : ''}${(s / 100).toFixed(1)})`
 }
 
 /* ------------------------------------------------------------------ shared board */
