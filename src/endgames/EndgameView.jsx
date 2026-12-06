@@ -108,7 +108,8 @@ function FindStep({ s, onDone }) {
       return true
     }
     setTries((t) => t + 1)
-    const why = s.goal === 'mate' ? 'That isn\'t mate.' : s.goal === 'draw' ? `${mv.san} loses - Stockfish can now force a win.` : s.goal === 'win' ? `${mv.san} lets the win slip - it's a draw (or worse) after that.` : `${mv.san} works, but there's a faster way.`
+    const after = new Chess(s.fen); after.move(mv.san)
+    const why = after.isStalemate() ? `${mv.san}?? is STALEMATE - the king has no legal move and isn't in check, so it's a draw!` : s.goal === 'mate' ? 'That isn\'t mate.' : s.goal === 'draw' ? `${mv.san} loses - Stockfish can now force a win.` : s.goal === 'win' ? `${mv.san} lets the win slip - it's a draw (or worse) after that.` : `${mv.san} works, but there's a faster way.`
     setMsg({ good: false, text: `${why} Try again${tries >= 1 ? ' - or use a hint' : ''}.` })
     return false
   }
