@@ -17,3 +17,9 @@ createRoot(document.getElementById('root')).render(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}) })
 }
+
+// keep progress, puzzles and downloaded games on the device: ask the browser not to clear this
+// site's storage when space runs low (Chrome grants this to installed apps)
+if (navigator.storage?.persist) {
+  navigator.storage.persisted().then((yes) => { if (!yes) navigator.storage.persist().catch(() => {}) }).catch(() => {})
+}
