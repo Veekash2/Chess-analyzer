@@ -377,7 +377,7 @@ function TwoStep({ s, onDone }) {
     const stars = tries === 0 ? 3 : tries <= 2 ? 2 : 1
     if (stars === 3) addXp(5)
     onDone(stars)
-    setMsg({ good: true, text: `${mv.san}+ Check in two!` })
+    setMsg({ good: true, text: `${mv.san} - check in two!` })
     return true
   }
   const styles = {}
