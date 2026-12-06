@@ -177,3 +177,52 @@
 .recent-x:hover { color: var(--hero-title); }
 [data-theme='minimal'] .recent-chip { background: #f3f4f6; border-color: #e5e7eb; }
 [data-theme='minimal'] .recent-chip.first, [data-theme='minimal'] .recent-chip.on { border-color: #2563eb; background: #eff6ff; }
+
+/* ------------------------------------------------------------------ Hacker Terminal */
+:root[data-theme='hacker'] {
+  color-scheme: dark;
+  --bg: #000000; --surface: #030a04; --ink: #00ff41; --ink2: #18b83a; --line: #0b4d1a;
+  --accent: #00ff41; --accent-2: #39ff6a; --accent-ink: #000000;
+  --maroon: #001a06; --maroon-2: #000000; --gold: #00ff41; --gold-soft: #00ff41; --peacock: #7dff9a;
+  --win: #00ff41; --draw: #4f8f5c; --loss: #ff3b3b;
+  --s1: #00ff41; --s2: #ffcc00; --s3: #00d0ff; --s4: #ff3b3b;
+  --rb-light: #1f6b2e; --rb-dark: #062a0e;
+  --brand-ink: #00ff41; --hero-ink: #00ff41; --hero-title: #00ff41;
+  --title-shadow: 0 0 6px rgba(0, 255, 65, .9), 0 0 18px rgba(0, 255, 65, .45);
+  --font-head: 'VT323', 'Share Tech Mono', ui-monospace, monospace; --font-body: 'Share Tech Mono', ui-monospace, Consolas, monospace; --font-brand: 'VT323', ui-monospace, monospace;
+  font-family: var(--font-body);
+}
+[data-theme='hacker'] body { background: #000; text-shadow: 0 0 2px rgba(0, 255, 65, .35); }
+/* CRT scanlines over everything (doesn't block clicks) */
+[data-theme='hacker'] body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, .22) 3px);
+}
+[data-theme='hacker'] .hero { background: #000; border: 1px solid #00ff41; box-shadow: 0 0 18px rgba(0, 255, 65, .25), inset 0 0 30px rgba(0, 255, 65, .06); }
+[data-theme='hacker'] .hero::before { border-color: rgba(0, 255, 65, .35); border-style: dashed; }
+[data-theme='hacker'] .hero::after { height: 1px; background: #00ff41; opacity: .8; }
+[data-theme='hacker'] .hero h1 { font-size: 2.6rem; letter-spacing: 1px; text-transform: uppercase; }
+[data-theme='hacker'] .hero h1::before { content: 'root@chess:~$ '; font-size: .55em; opacity: .7; vertical-align: middle; }
+[data-theme='hacker'] .hero h1::after { content: '█'; margin-left: 6px; animation: hacker-blink 1s steps(1) infinite; }
+@keyframes hacker-blink { 50% { opacity: 0; } }
+[data-theme='hacker'] .hero-logo { filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(6) brightness(1.1); }
+[data-theme='hacker'] .card { background: #020803; border: 1px solid #0b4d1a; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 255, 65, .06), 0 0 14px rgba(0, 255, 65, .06); }
+[data-theme='hacker'] .card h3::before { content: '>'; background: none; box-shadow: none; transform: none; width: auto; height: auto; color: #00ff41; margin-right: 6px; }
+[data-theme='hacker'] .card h3, [data-theme='hacker'] h4, [data-theme='hacker'] h5 { font-family: var(--font-head); font-size: 1.35em; letter-spacing: .5px; }
+[data-theme='hacker'] button, [data-theme='hacker'] input, [data-theme='hacker'] select { font-family: var(--font-body); border-radius: 2px; }
+[data-theme='hacker'] .big-green, [data-theme='hacker'] .next-btn { background: #00ff41; color: #000; text-shadow: none; box-shadow: 0 0 12px rgba(0, 255, 65, .6); text-transform: uppercase; }
+[data-theme='hacker'] .big-green::before { content: '$ '; }
+[data-theme='hacker'] .secondary { background: #000; color: #00ff41; border: 1px solid #00ff41; }
+[data-theme='hacker'] .secondary:hover { background: #00ff41; color: #000; }
+[data-theme='hacker'] .tab { border-radius: 2px; }
+[data-theme='hacker'] .tab.active { background: #00ff41; color: #000; text-shadow: none; box-shadow: 0 0 8px rgba(0, 255, 65, .6); }
+[data-theme='hacker'] .board-wrap { box-shadow: 0 0 0 1px #00ff41, 0 0 20px rgba(0, 255, 65, .35); }
+[data-theme='hacker'] .coach-avatar { background: #000; color: #00ff41; box-shadow: 0 0 0 1px #00ff41, 0 0 10px #00ff41; }
+[data-theme='hacker'] .toran-line { background: #00ff41; height: 1px; box-shadow: 0 0 6px #00ff41; }
+[data-theme='hacker'] .hero .search input, [data-theme='hacker'] input, [data-theme='hacker'] select, [data-theme='hacker'] textarea { background: #000; color: #00ff41; border-color: #00ff41; caret-color: #00ff41; }
+[data-theme='hacker'] input::placeholder { color: #0f7a2a; }
+[data-theme='hacker'] a { color: #7dff9a; }
+[data-theme='hacker'] .bad-move, [data-theme='hacker'] .threat { color: #ff3b3b; text-shadow: 0 0 4px rgba(255, 59, 59, .5); }
+[data-theme='hacker'] .xp-toast { background: #00ff41; color: #000; text-shadow: none; }
+[data-theme='hacker'] ::selection { background: #00ff41; color: #000; }
+@media (prefers-reduced-motion: reduce) { [data-theme='hacker'] .hero h1::after { animation: none; } }

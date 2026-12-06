@@ -1056,3 +1056,9 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .data-backup h4 { margin: 0 0 4px; }
 .data-backup p { margin: 0 0 8px; }
 .backup-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- punish the mistake */
+.punish-card { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 5px solid #c0392b; }
+.punish-card h3 { margin: 0 0 4px; }
+.punish-card p { margin: 0 0 4px; }
+.pv-line { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; margin: 0; }

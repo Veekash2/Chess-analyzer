@@ -14,6 +14,7 @@ import { useCustomPieces } from '../BoardPicker'
 import { IconBulb, IconFlip, IconRetry, IconStar } from '../review/icons'
 import { explainMove } from './explain'
 import { XP, addXp, getFun, rankFor, recordQuiz, saveRush } from './fun'
+import Punish, { PunishCard } from './Punish'
 
 const GREEN = 'rgba(80,160,60,0.9)'
 
@@ -535,10 +536,12 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
   const [open, setOpen] = useState(null) // { course, mode, lineIdx?, focus?, leak? }
   const [session, setSession] = useState(null) // daily review: { queue: [{course, lineIdx}], pos }
   const [rushing, setRushing] = useState(false)
+  const [punishing, setPunishing] = useState(false)
   const [, refresh] = useState(0)
-  const home = () => { setOpen(null); setSession(null); setRushing(false); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
+  const home = () => { setOpen(null); setSession(null); setRushing(false); setPunishing(false); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
 
   if (rushing) return <Rush onBack={home} onPlayOut={onPlayOut} />
+  if (punishing) return <Punish onBack={home} onPlayOut={onPlayOut} />
 
   if (session) {
     const item = session.queue[session.pos]
@@ -553,6 +556,7 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
   return (
     <>
       <FunBar onRush={() => { setRushing(true); window.scrollTo({ top: 0 }) }} />
+      <PunishCard onStart={() => { setPunishing(true); window.scrollTo({ top: 0 }) }} />
       <div className="openings-dash">
         <DailyReview onStart={() => { const q = dueLines(COURSES); if (q.length) setSession({ queue: q, pos: 0 }) }} />
         <BookLeaks rows={rows} username={username} onDrill={(l) => {

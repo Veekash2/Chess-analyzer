@@ -6,6 +6,7 @@ export const THEMES = [
   { id: 'futuristic', name: 'Futuristic', note: 'Glass panels, ice-blue glow', swatch: ['#0a1428', '#4cc9f0', '#e0f4ff'] },
   { id: 'classic', name: 'Classic Wood', note: 'Walnut, cream and brass', swatch: ['#4a2e1f', '#b58863', '#f0d9b5'] },
   { id: 'minimal', name: 'Minimal', note: 'Clean, light and simple', swatch: ['#ffffff', '#2563eb', '#111827'] },
+  { id: 'hacker', name: 'Hacker Terminal', note: 'Green on black, like a 90s terminal', swatch: ['#000000', '#00ff41', '#0a3d14'] },
 ]
 const KEY = 'smc-theme'
 
