@@ -1,3 +1,4 @@
+import DataBackup from './DataBackup'
 import InstallApp from './InstallApp'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAllGames, fetchProfile, toRow } from './chessApi'
@@ -558,6 +559,7 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="toran-line" aria-hidden="true" />
+        <DataBackup />
         <p><strong>Singh Master Chess</strong> · Game data comes live from the public Chess.com API. Analysis runs in your browser; nothing is stored or sent anywhere else.</p>
       </footer>
     </div>
