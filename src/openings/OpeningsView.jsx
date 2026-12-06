@@ -12,6 +12,8 @@ import { findLeaks, moveLabel } from './bookLeaks'
 import { useWidth } from '../insights/Visuals'
 import { useCustomPieces } from '../BoardPicker'
 import { IconBulb, IconFlip, IconRetry, IconStar } from '../review/icons'
+import { explainMove } from './explain'
+import { XP, addXp, getFun, rankFor, recordQuiz, saveRush } from './fun'
 
 const GREEN = 'rgba(80,160,60,0.9)'
 
@@ -150,10 +152,39 @@ function CourseList({ onOpen }) {
   )
 }
 
+/* ------------------------------------------------------------------ explanations + quiz helpers */
+const SIDE_NAME = { w: 'White', b: 'Black' }
+/** The last move of a SAN list as a verbose move (for spotting recaptures). */
+function lastVerbose(history) {
+  if (!history.length) return null
+  const g = new Chess()
+  let mv = null
+  for (const m of history) mv = g.move(m)
+  return mv
+}
+/** "Why did you play X?" - the right purpose plus purposes of other moves you could have played. */
+function makeQuiz(fen, san, prev) {
+  const right = explainMove(fen, san, prev).reasons
+  if (!right.length || right[0].key === 'improve') return null
+  const keys = new Set(right.map((r) => r.key))
+  const others = new Chess(fen).moves().filter((m) => m !== san).sort(() => Math.random() - 0.5).slice(0, 14)
+  const wrong = []
+  for (const m of others) {
+    const r = explainMove(fen, m, prev).reasons.find((x) => !keys.has(x.key) && x.key !== 'improve' && !wrong.some((w) => w.key === x.key))
+    if (r) wrong.push(r)
+    if (wrong.length === 2) break
+  }
+  if (wrong.length < 2) return null
+  return { san, answer: right[0].text, all: right, options: [right[0], ...wrong].map((r) => r.text).sort(() => Math.random() - 0.5), picked: null }
+}
+function Reasons({ list }) {
+  return <ul className="why-list">{list.map((r) => <li key={r.key}>{r.text}</li>)}</ul>
+}
+
 /* ------------------------------------------------------------------ trainer */
 // mode: 'learn' (arrows), 'practice' (from memory, any line), 'review' (one scheduled line, from memory)
 // focus: practise just this line (from "Drill it"); leak: what you played in your games
-function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null, leak = null, review = null, onBack, onPlayOut }) {
+function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null, leak = null, review = null, rush = null, onBack, onPlayOut }) {
   const me = course.side
   const customPieces = useCustomPieces()
   const [wrap, W] = useWidth(520)
@@ -169,6 +200,16 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
   const [sel, setSel] = useState(null)
   const [lastMove, setLastMove] = useState(null)
   const [round, setRound] = useState(0)
+  const [their, setTheir] = useState(null) // the opponent's last move explained: { san, reasons, threat }
+  const [quiz, setQuiz] = useState(null)
+  const [combo, setCombo] = useState(0)
+  const [toast, setToast] = useState(null) // "+25 XP" / rank up
+  const [quizOn, setQuizOn] = useState(() => { try { return localStorage.getItem('smc-why-quiz') !== 'off' } catch { return true } })
+  const gain = (n, label) => {
+    const r = addXp(n)
+    setToast({ text: r.rankUp ? `${r.rankUp.icon} Rank up: ${r.rankUp.name}!` : `+${n} XP${label ? ` · ${label}` : ''}`, big: !!r.rankUp, id: Date.now() })
+  }
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.big ? 2600 : 1300); return () => clearTimeout(t) }, [toast])
   const fen = useMemo(() => { const g = new Chess(); for (const m of history) g.move(m); return g.fen() }, [history])
   const turn = fen.split(' ')[1]
   const drill = mode !== 'learn' // playing from memory
@@ -181,11 +222,11 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
 
   // restart a line
   useEffect(() => {
-    setHistory([]); setMistakes(0); setHintLevel(0); setDone(null); setLastMove(null); setSel(null)
+    setHistory([]); setMistakes(0); setHintLevel(0); setDone(null); setLastMove(null); setSel(null); setTheir(null); setQuiz(null)
     const l = course.lines[lineIdx]
     setMsg({
       kind: 'info',
-      text: mode === 'learn' ? `Learn: ${l.name}. Follow the green arrows.`
+      text: rush ? `⚡ ${course.name}: ${l.name}. Go!` : mode === 'learn' ? `Learn: ${l.name}. Follow the green arrows.`
         : mode === 'review' ? `Review: ${l.name}. Play it from memory.`
           : leak ? `In your games you went wrong on move ${moveLabel(leak.ply)}: you played ${leak.playedTop[0]}, the book move is ${leak.expected.join(' or ')}. Play the line from memory.`
             : focus != null ? `Practice: ${course.lines[focus].name}, from memory.`
@@ -201,24 +242,28 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
     const line = pool.find((l) => history.every((m, i) => l.moves[i] === m)) || pool[0]
     const clean = drill && mistakes === 0
     let next = null
+    if (rush) { setDone({ name: line.name, clean }); rush.onDone(clean); return }
     if (drill) { markLine(course.id, line.name, clean); next = srsRecord(course.id, line.name, clean) } else srsLearned(course.id, line.name)
     setDone({ name: line.name, clean })
+    gain(clean ? XP.cleanLine : XP.line, clean ? 'perfect line!' : 'line complete')
     const when = next ? ` Next review ${whenText(next.due)} (${boxLabel(next.box).toLowerCase()}).` : ''
-    setMsg({ kind: 'good', text: clean ? `Perfect! You played the whole line from memory.${when}` : mode === 'learn' ? 'Line complete! It will come up in your daily review - or try it in Practice now.' : `Line complete with ${mistakes} mistake${mistakes === 1 ? '' : 's'}. It will come back soon so it sticks.${when}` })
+    setMsg({ kind: 'good', text: clean ? `🎉 Perfect! You played the whole line from memory.${when}` : mode === 'learn' ? 'Line complete! It will come up in your daily review - or try it in Practice now.' : `Line complete with ${mistakes} mistake${mistakes === 1 ? '' : 's'}. It will come back soon so it sticks.${when}` })
   }, [history]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // opponent's reply from the book
   useEffect(() => {
-    if (done || turn === me || !expected.length) return
+    if (done || turn === me || !expected.length || (quiz && !quiz.picked)) return
     const t = setTimeout(() => {
       const san = expected[Math.floor(Math.random() * expected.length)]
       const g = new Chess(fen)
+      const e = explainMove(fen, san, lastVerbose(history))
       const mv = g.move(san)
       setLastMove({ from: mv.from, to: mv.to })
+      setTheir({ san, reasons: e.reasons, threat: e.threat, ply: history.length })
       setHistory((h) => [...h, san])
-    }, history.length ? 550 : 350)
+    }, history.length ? (quiz ? 900 : 550) : 350)
     return () => clearTimeout(t)
-  }, [fen, done]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fen, done, quiz]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const noteFor = (san) => course.notes[san] || COMMON_NOTES[san] || null
 
@@ -230,16 +275,25 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
     setSel(null)
     if (expected.includes(mv.san)) {
       const note = noteFor(mv.san)
-      setMsg({ kind: 'good', text: `${mv.san} - correct!${note ? ` ${note}` : ''}` })
+      const prev = lastVerbose(history)
+      const why = explainMove(fen, mv.san, prev).reasons
+      const c = combo + 1
+      setCombo(c)
+      setMsg({ kind: 'good', text: `${mv.san} - correct!${c >= 3 ? ` 🔥 x${c}` : ''} ${note || why[0]?.text || ''}` })
+      if (rush) rush.onMove()
+      else { addXp(drill ? XP.move : XP.learnMove); if (c > 0 && c % 10 === 0) gain(10, `${c} in a row!`) }
+      if (drill && !rush && quizOn && history.length >= 2 && Math.random() < 0.4) setQuiz(makeQuiz(fen, mv.san, prev))
       setLastMove({ from, to })
       setHintLevel(0)
       setHistory((h) => [...h, mv.san])
       return true
     }
     setMistakes((m) => m + 1)
-    setHintLevel((h) => Math.max(h, drill && mistakes >= 1 ? 2 : 1))
-    const why = drill && mistakes >= 1 && IDEAS[course.id] ? ` Remember the plan: ${IDEAS[course.id].plan}` : ''
-    setMsg({ kind: 'bad', text: `${mv.san} is a real move, but it is not the book move here. Try again${mistakes >= 1 ? ' - follow the hint' : ''}.${why}` })
+    setCombo(0)
+    if (rush) { rush.onMistake(); setHintLevel(2) } else setHintLevel((h) => Math.max(h, drill && mistakes >= 1 ? 2 : 1))
+    // the hint is the PURPOSE of the book move, so you can work it out
+    const purpose = expected.length ? explainMove(fen, expected[0], lastVerbose(history)).reasons[0]?.text : null
+    setMsg({ kind: 'bad', text: `${mv.san} is not the book move here.${purpose ? ` Look for a move that does this: ${purpose.replace(/\.$/, '')}.` : ''}${mistakes >= 1 && !rush ? ' The hint shows the piece.' : ''}` })
     return false
   }
 
@@ -273,8 +327,8 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
   return (
     <div className="bot-game opening-trainer">
       <div className="solver-top">
-        <button className="secondary" onClick={onBack}>← {review ? 'Stop review' : 'All openings'}</button>
-        {review ? (
+        <button className="secondary" onClick={onBack}>← {rush ? 'Stop Rush' : review ? 'Stop review' : 'All openings'}</button>
+        {rush ? rush.hud : review ? (
           <span className="review-pos small"><strong>Daily review</strong> · line {review.pos + 1} of {review.total}</span>
         ) : (
           <div className="tabs chips small-chips" role="radiogroup" aria-label="Mode">
@@ -309,13 +363,47 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
         </div>
 
         <div className="solver-side card">
+          {toast && <div key={toast.id} className={`xp-toast ${toast.big ? 'big' : ''}`} role="status">{toast.text}</div>}
           <div className="course-title">
             <strong>{course.name}</strong>
             <span className="small muted">You play {me === 'w' ? 'White' : 'Black'} · {mode === 'learn' ? `Line ${lineIdx + 1} of ${course.lines.length}` : `${mistakes} mistake${mistakes === 1 ? '' : 's'}`}</span>
           </div>
           {msg && <div className={`solver-msg ${msg.kind === 'good' ? 'good' : msg.kind === 'bad' ? 'bad' : ''}`} role="status">{msg.text}</div>}
-          {!done && turn === me && mode === 'learn' && target && (
-            <p className="small opening-why"><strong>Next: {target.san}.</strong> {noteFor(target.san) || 'Follow the arrow.'}</p>
+          {their && !done && (
+            <div className="their-move small">
+              <strong>{SIDE_NAME[me === 'w' ? 'b' : 'w']} played {their.ply % 2 ? '' : `${Math.floor(their.ply / 2) + 1}.`}{their.ply % 2 ? `${Math.floor(their.ply / 2) + 1}...` : ''}{their.san} - their idea:</strong>
+              <Reasons list={their.reasons.slice(0, 2)} />
+              {their.threat && <p className="threat">⚠ Watch out: {their.threat}</p>}
+            </div>
+          )}
+          {!done && turn === me && mode === 'learn' && target && (() => {
+            const why = explainMove(fen, target.san, lastVerbose(history)).reasons
+            return (
+              <div className="opening-why small">
+                <strong>Your move: {target.san} - why?</strong>
+                {noteFor(target.san) && <p className="why-note">{noteFor(target.san)}</p>}
+                <Reasons list={why} />
+              </div>
+            )
+          })()}
+          {quiz && (
+            <div className="why-quiz">
+              <strong>🧠 Quick question: why did you play {quiz.san}?</strong>
+              <div className="quiz-options">
+                {quiz.options.map((o) => (
+                  <button key={o} disabled={!!quiz.picked}
+                    className={`secondary ${quiz.picked && o === quiz.answer ? 'right' : quiz.picked === o ? 'wrong' : ''}`}
+                    onClick={() => { const ok = o === quiz.answer; recordQuiz(ok); if (ok) gain(XP.quiz, 'knew why!'); setQuiz({ ...quiz, picked: o }) }}>{o}</button>
+                ))}
+              </div>
+              {quiz.picked && (
+                <div className="small">
+                  {quiz.picked === quiz.answer ? <span className="good-move">✓ Right!</span> : <span className="bad-move">Not quite - the main idea is the green one.</span>}
+                  {quiz.all.length > 1 && <> It also: {quiz.all.slice(1).map((r) => r.text.charAt(0).toLowerCase() + r.text.slice(1)).join(' ')}</>}
+                  <button className="link-btn" onClick={() => setQuiz(null)}>Continue →</button>
+                </div>
+              )}
+            </div>
           )}
           {IDEAS[course.id] && (
             <details className="ideas-box" open={mode === 'learn' && history.length < 2}>
@@ -328,7 +416,10 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
               <div key={i} className="mv-row"><span className="mv-no">{i + 1}.</span><span className="mv">{a}</span><span className="mv">{b || ''}</span></div>
             )) : <p className="muted small">{me === 'w' ? 'You move first.' : 'Waiting for White\'s first move...'}</p>}
           </div>
-          {!done ? (
+          {drill && !rush && !review && (
+            <label className="check small"><input type="checkbox" checked={quizOn} onChange={(e) => { setQuizOn(e.target.checked); try { localStorage.setItem('smc-why-quiz', e.target.checked ? 'on' : 'off') } catch { /* ignore */ } }} /> "Why?" questions while I practise</label>
+          )}
+          {rush ? null : !done ? (
             <div className="solver-actions">
               {drill && <button className="secondary" onClick={() => setHintLevel((h) => Math.min(2, h + 1))} disabled={turn !== me}><IconBulb /> {hintLevel === 0 ? 'Hint' : 'Show move'}</button>}
               <button className="secondary" onClick={() => setRound((r) => r + 1)}><IconRetry /> Restart line</button>
@@ -351,12 +442,102 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
   )
 }
 
+/* ------------------------------------------------------------------ rank, XP, streak */
+function FunBar({ onRush }) {
+  const f = getFun()
+  const r = rankFor(f.xp)
+  return (
+    <section className="card fun-bar">
+      <div className="fun-rank">
+        <span className="rank-icon" aria-hidden="true">{r.icon}</span>
+        <div>
+          <strong>{r.name}</strong>
+          <div className="xp-bar" aria-label={`${f.xp} XP`}><span style={{ width: `${Math.round(r.pct * 100)}%` }} /></div>
+          <span className="small muted">{f.xp} XP{r.next ? ` · ${r.next.xp - f.xp} to ${r.next.icon} ${r.next.name}` : ' · top rank!'}</span>
+        </div>
+      </div>
+      <div className="fun-stats">
+        <span title="Days in a row you've practised"><b>🔥 {f.streak}</b><span className="small muted">day streak</span></span>
+        <span title="Best Opening Rush score"><b>⚡ {f.bestRush}</b><span className="small muted">Rush best</span></span>
+        {f.quizTotal > 0 && <span title="'Why?' questions answered right"><b>🧠 {Math.round((100 * f.quizRight) / f.quizTotal)}%</b><span className="small muted">know why</span></span>}
+      </div>
+      <button className="big-green slim rush-btn" onClick={onRush}>⚡ Opening Rush</button>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ Opening Rush */
+const RUSH_SECONDS = 180
+function rushPool(courseId) {
+  if (courseId !== 'mix') { const c = COURSES.find((x) => x.id === courseId); return c.lines.map((_, i) => ({ course: c, lineIdx: i })) }
+  const srs = getSrs()
+  const started = COURSES.flatMap((c) => c.lines.map((l, i) => ({ course: c, lineIdx: i, k: srsKey(c.id, l.name) }))).filter((x) => srs[x.k])
+  return started.length >= 3 ? started : COURSES.filter((c) => c.level === 'Beginner').flatMap((c) => c.lines.map((_, i) => ({ course: c, lineIdx: i })))
+}
+function Rush({ onBack, onPlayOut }) {
+  const [courseId, setCourseId] = useState('mix')
+  const [run, setRun] = useState(null) // { item, n, score, lives, end, lines, over }
+  const [, tick] = useState(0)
+  useEffect(() => { if (!run || run.over) return; const t = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(t) }, [run])
+  const left = run ? Math.max(0, Math.ceil((run.end - Date.now()) / 1000)) : RUSH_SECONDS
+  const pickNext = (prev) => { const pool = rushPool(courseId); let x; do x = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && prev && x.course.id === prev.course.id && x.lineIdx === prev.lineIdx); return x }
+  const finish = (r) => { const best = saveRush(r.score); addXp(r.score); return { ...r, over: true, best } }
+  useEffect(() => { if (run && !run.over && left === 0) setRun(finish(run)) }, [left]) // eslint-disable-line react-hooks/exhaustive-deps
+  const start = () => setRun({ item: pickNext(null), n: 0, score: 0, lives: 3, lines: 0, end: Date.now() + RUSH_SECONDS * 1000 })
+
+  if (!run || run.over) {
+    const best = getFun().bestRush
+    return (
+      <section className="card rush-setup">
+        <button className="secondary" onClick={onBack}>← All openings</button>
+        <h3>⚡ Opening Rush</h3>
+        {run?.over ? (
+          <div className="rush-result">
+            <strong className="rush-score">{run.score}</strong>
+            <span>{run.best ? '🏆 New best score!' : `Best: ${best}`}</span>
+            <span className="small muted">{run.lines} line{run.lines === 1 ? '' : 's'} finished · {run.lives > 0 ? 'time up' : 'out of lives'} · +{run.score} XP</span>
+          </div>
+        ) : (
+          <p className="small">Play as many lines from memory as you can in <strong>3 minutes</strong>. Every right move is 1 point, every finished line +5 (+10 if perfect). Wrong moves cost a life - you have 3. Best so far: <strong>{best}</strong>.</p>
+        )}
+        <label className="small">Lines from <select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+          <option value="mix">Everything I have started</option>
+          {COURSES.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.side === 'w' ? 'White' : 'Black'})</option>)}
+        </select></label>
+        <button className="big-green" onClick={start}>{run?.over ? 'Play again' : 'Start'}</button>
+      </section>
+    )
+  }
+  const hud = (
+    <div className="rush-hud" aria-live="polite">
+      <span className={left <= 20 ? 'bad-move' : ''}>⏱ {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+      <span aria-label={`${run.lives} lives`}>{'❤️'.repeat(run.lives)}{'🤍'.repeat(3 - run.lives)}</span>
+      <strong>⚡ {run.score}</strong>
+    </div>
+  )
+  return (
+    <Trainer key={`rush-${run.n}`} course={run.item.course} mode="review" lineIdx={run.item.lineIdx} onBack={() => setRun(finish(run))} onPlayOut={onPlayOut}
+      rush={{
+        hud,
+        onMove: () => setRun((r) => ({ ...r, score: r.score + 1 })),
+        onMistake: () => setRun((r) => { const lives = r.lives - 1; return lives <= 0 ? finish({ ...r, lives: 0 }) : { ...r, lives } }),
+        onDone: (clean) => {
+          setRun((r) => ({ ...r, score: r.score + (clean ? 10 : 5), lines: r.lines + 1 }))
+          setTimeout(() => setRun((r) => (r.over ? r : { ...r, item: pickNext(r.item), n: r.n + 1 })), 700)
+        },
+      }} />
+  )
+}
+
 /* ------------------------------------------------------------------ page */
 export default function OpeningsView({ onPlayOut, rows, username }) {
   const [open, setOpen] = useState(null) // { course, mode, lineIdx?, focus?, leak? }
   const [session, setSession] = useState(null) // daily review: { queue: [{course, lineIdx}], pos }
+  const [rushing, setRushing] = useState(false)
   const [, refresh] = useState(0)
-  const home = () => { setOpen(null); setSession(null); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
+  const home = () => { setOpen(null); setSession(null); setRushing(false); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
+
+  if (rushing) return <Rush onBack={home} onPlayOut={onPlayOut} />
 
   if (session) {
     const item = session.queue[session.pos]
@@ -370,6 +551,7 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
   }
   return (
     <>
+      <FunBar onRush={() => { setRushing(true); window.scrollTo({ top: 0 }) }} />
       <div className="openings-dash">
         <DailyReview onStart={() => { const q = dueLines(COURSES); if (q.length) setSession({ queue: q, pos: 0 }) }} />
         <BookLeaks rows={rows} username={username} onDrill={(l) => {
