@@ -1,4 +1,5 @@
-// Endgame course: chapters -> lessons -> steps (explanations, find-the-move, play it out vs Stockfish).
+// Course player (used by Endgames and Tactics): chapters -> lessons -> steps:
+// text (explanation), find (one move), play (play it out vs Stockfish), puzzle (a multi-move puzzle line).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { Chess } from 'chess.js'
@@ -10,13 +11,16 @@ import { useWidth } from '../insights/Visuals'
 import { useCustomPieces } from '../BoardPicker'
 import { IconBulb, IconFlip, IconRetry, IconStar } from '../review/icons'
 
-const KEY = 'smc-endgames-v1'
-const getProgress = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } }
+// the course on screen: its progress key and Stockfish answers (one course view is shown at a time)
+const cfg = { key: 'smc-endgames-v1', solutions: SOLUTIONS, back: 'All endgames' }
+const getProgress = () => { try { return JSON.parse(localStorage.getItem(cfg.key) || '{}') } catch { return {} } }
 const saveStep = (id, stars) => {
   const p = getProgress()
-  if (!(p[id] >= stars)) { p[id] = stars; try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* ignore */ } }
+  if (!(p[id] >= stars)) { p[id] = stars; try { localStorage.setItem(cfg.key, JSON.stringify(p)) } catch { /* ignore */ } }
   return p
 }
+const LEVEL = { easy: ['🟢', 'Easy'], medium: ['🟡', 'Medium'], hard: ['🔴', 'Hard'] }
+const Level = ({ l }) => (l && LEVEL[l] ? <span className={`lvl-badge lvl-${l}`}>{LEVEL[l][0]} {LEVEL[l][1]}</span> : null)
 const SIDE = { w: 'White', b: 'Black' }
 const GREEN = 'rgba(80,160,60,0.9)'
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
@@ -79,7 +83,7 @@ function TextStep({ s }) {
     <div className={s.fen ? 'solver-layout' : ''}>
       {s.fen && <Board fen={s.fen} side={s.fen.split(' ')[1]} styles={styles} arrows={(s.arrows || []).map(([a, b]) => [a, b, GREEN])} />}
       <div className="solver-side card eg-text">
-        <h4>{s.title}</h4>
+        <h4><span className="coach-face" aria-hidden="true">🧑‍🏫</span> {s.title}</h4>
         {s.body.split('\n').map((para, i) => <p key={i}>{para}</p>)}
       </div>
     </div>
@@ -88,7 +92,7 @@ function TextStep({ s }) {
 
 /* ------------------------------------------------------------------ step: find the move */
 function FindStep({ s, onDone }) {
-  const sol = SOLUTIONS[s.id] || { accept: [], best: null }
+  const sol = s.accept ? { accept: s.accept, best: s.accept[0] } : cfg.solutions[s.id] || { accept: [], best: null }
   const [fen, setFen] = useState(s.fen)
   const [msg, setMsg] = useState(null)
   const [tries, setTries] = useState(0)
@@ -109,7 +113,7 @@ function FindStep({ s, onDone }) {
     }
     setTries((t) => t + 1)
     const after = new Chess(s.fen); after.move(mv.san)
-    const why = after.isStalemate() ? `${mv.san}?? is STALEMATE - the king has no legal move and isn't in check, so it's a draw!` : s.goal === 'mate' ? 'That isn\'t mate.' : s.goal === 'draw' ? `${mv.san} loses - Stockfish can now force a win.` : s.goal === 'win' ? `${mv.san} lets the win slip - it's a draw (or worse) after that.` : `${mv.san} works, but there's a faster way.`
+    const why = after.isStalemate() ? `${mv.san}?? is STALEMATE - the king has no legal move and isn't in check, so it's a draw!` : s.goal === 'mate' ? 'That isn\'t mate.' : s.goal === 'exact' ? `${mv.san} isn't what we're looking for.` : s.goal === 'draw' ? `${mv.san} loses - Stockfish can now force a win.` : s.goal === 'win' ? `${mv.san} lets the win slip - it's a draw (or worse) after that.` : `${mv.san} works, but there's a faster way.`
     setMsg({ good: false, text: `${why} Try again${tries >= 1 ? ' - or use a hint' : ''}.` })
     return false
   }
@@ -119,7 +123,7 @@ function FindStep({ s, onDone }) {
     <div className="solver-layout">
       <Board fen={fen} side={s.side} onMove={move} draggable={!solved} styles={styles} arrows={!solved && hint >= 2 && best ? [[best.from, best.to, GREEN]] : []} />
       <div className="solver-side card">
-        <div className="course-title"><strong>Find the move</strong><span className="small muted">You play {SIDE[s.side]} · goal: {s.goal === 'mate' ? 'checkmate' : s.goal === 'draw' ? 'save the draw' : s.goal === 'win' ? 'keep the win' : 'the fastest win'}</span></div>
+        <div className="course-title"><strong>Find the move <Level l={s.level} /></strong><span className="small muted">You play {SIDE[s.side]} · goal: {s.goal === 'exact' ? 'follow the task' : s.goal === 'mate' ? 'checkmate' : s.goal === 'draw' ? 'save the draw' : s.goal === 'win' ? 'keep the win' : 'the fastest win'}</span></div>
         <div className="solver-msg">{s.prompt}</div>
         {msg && <div className={`solver-msg ${msg.good ? 'good' : 'bad'}`} role="status">{msg.text}</div>}
         {!solved && <div className="solver-actions"><button className="secondary" disabled={hint >= 2} onClick={() => setHint((h) => h + 1)}><IconBulb /> {hint === 0 ? 'Hint' : 'Show the move'}</button></div>}
@@ -258,6 +262,139 @@ function PlayStep({ s, onDone }) {
   )
 }
 
+/* ------------------------------------------------------------------ step: puzzle (a fixed line, like Lichess puzzles) */
+// moves are UCI; the first one is the opponent's move that sets the puzzle up. Any mate counts on your last move.
+function PuzzleStep({ s, onDone }) {
+  const me = useMemo(() => (new Chess(s.fen).turn() === 'w' ? 'b' : 'w'), [s.fen])
+  const [fen, setFen] = useState(s.fen)
+  const [idx, setIdx] = useState(0)
+  const [last, setLast] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const [mistakes, setMistakes] = useState(0)
+  const [hint, setHint] = useState(0)
+  const [hintsUsed, setHintsUsed] = useState(0)
+  const [solved, setSolved] = useState(null)
+  const [round, setRound] = useState(0)
+  const played = useRef([])
+  useEffect(() => { setFen(s.fen); setIdx(0); setLast(null); setMsg(null); setMistakes(0); setHint(0); setHintsUsed(0); setSolved(null); played.current = [] }, [round, s])
+  const uciMove = (pos, u) => pos.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+  // the opponent's moves
+  useEffect(() => {
+    if (solved || idx >= s.moves.length || new Chess(fen).turn() === me) return
+    const t = setTimeout(() => {
+      const g = new Chess(fen)
+      const mv = uciMove(g, s.moves[idx])
+      played.current.push(mv.san)
+      setFen(g.fen()); setLast({ from: mv.from, to: mv.to }); setIdx(idx + 1)
+      if (idx > 0) setMsg({ good: true, text: `${SIDE[mv.color]} replied ${mv.san}. Keep going!` })
+    }, idx === 0 ? 800 : 500)
+    return () => clearTimeout(t)
+  }, [fen, idx, solved, me, s.moves])
+  const move = (from, to) => {
+    if (solved || idx >= s.moves.length) return false
+    const g = new Chess(fen)
+    if (g.turn() !== me) return false
+    let mv
+    try { mv = g.move({ from, to, promotion: s.moves[idx][4] || 'q' }) } catch { return false }
+    const want = s.moves[idx]
+    const ok = `${mv.from}${mv.to}` === want.slice(0, 4) || (g.isCheckmate() && idx === s.moves.length - 1)
+    if (!ok) {
+      setMistakes((m) => m + 1)
+      setMsg({ good: false, text: `${mv.san} isn't the move. ${g.isCheckmate() ? '' : 'Look for checks, captures and threats.'} Try again.` })
+      return false
+    }
+    played.current.push(mv.san)
+    setFen(g.fen()); setLast({ from: mv.from, to: mv.to }); setHint(0)
+    const next = idx + 1
+    setIdx(next)
+    if (next >= s.moves.length || g.isCheckmate()) {
+      const stars = mistakes === 0 && hintsUsed === 0 ? 3 : mistakes + hintsUsed <= 2 ? 2 : 1
+      setSolved({ stars })
+      if (stars === 3) addXp(s.level === 'hard' ? 15 : s.level === 'medium' ? 10 : 5)
+      onDone(stars)
+      setMsg({ good: true, text: `${mv.san}${g.isCheckmate() ? '' : '!'} Solved! ${s.explain || ''}` })
+    } else setMsg({ good: true, text: `${mv.san} - correct!` })
+    return true
+  }
+  const want = idx < s.moves.length ? s.moves[idx] : null
+  const styles = {}
+  if (last) { styles[last.from] = { background: 'rgba(227,178,60,0.35)' }; styles[last.to] = { background: 'rgba(227,178,60,0.55)' } }
+  if (!solved && want && hint >= 1 && new Chess(fen).turn() === me) styles[want.slice(0, 2)] = { background: 'rgba(80,160,60,0.55)' }
+  const myTurn = !solved && new Chess(fen).turn() === me
+  return (
+    <div className="solver-layout">
+      <Board fen={fen} side={me} onMove={move} draggable={myTurn} styles={styles} arrows={!solved && want && hint >= 2 && myTurn ? [[want.slice(0, 2), want.slice(2, 4), GREEN]] : []} />
+      <div className="solver-side card">
+        <div className="course-title">
+          <strong>Puzzle <Level l={s.level} /></strong>
+          <span className="small muted">You play {SIDE[me]}{s.rating ? ` · rated ${s.rating}` : ''}{s.src ? ' · from a real game' : ''}</span>
+        </div>
+        <div className="solver-msg">{idx === 0 ? `${SIDE[me === 'w' ? 'b' : 'w']} is about to move...` : s.prompt || 'Your turn: find the best move.'}</div>
+        {s.coach && !solved && <p className="coach-tip small"><span aria-hidden="true">🧑‍🏫</span> {s.coach}</p>}
+        {msg && <div className={`solver-msg ${msg.good ? 'good' : 'bad'}`} role="status">{msg.text} {solved && <span className="eg-stars">{'★'.repeat(solved.stars)}{'☆'.repeat(3 - solved.stars)}</span>}</div>}
+        {solved && <p className="small muted">Solution: {played.current.slice(1).join(' ')}</p>}
+        <div className="solver-actions">
+          {!solved && <button className="secondary" disabled={!myTurn || hint >= 2} onClick={() => { setHint((h) => h + 1); setHintsUsed((n) => n + 1) }}><IconBulb /> {hint === 0 ? 'Hint' : 'Show the move'}</button>}
+          <button className="secondary" onClick={() => setRound((r) => r + 1)}><IconRetry /> {solved ? 'Try again' : 'Restart'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ step: check in two (opponent stands still) */
+function TwoStep({ s, onDone }) {
+  const me = useMemo(() => new Chess(s.fen).turn(), [s.fen])
+  const pass = (fen) => { const f = fen.split(' '); f[1] = me; f[3] = '-'; return f.join(' ') }
+  const [fen, setFen] = useState(s.fen)
+  const [n, setN] = useState(0) // moves made
+  const [msg, setMsg] = useState(null)
+  const [tries, setTries] = useState(0)
+  const [solved, setSolved] = useState(false)
+  const [last, setLast] = useState(null)
+  const reset = () => { setFen(s.fen); setN(0); setLast(null) }
+  const move = (from, to) => {
+    if (solved) return false
+    const g = new Chess(fen)
+    let mv
+    try { mv = g.move({ from, to, promotion: 'q' }) } catch { return false }
+    if (n === 0) {
+      if (g.inCheck()) { setTries((t) => t + 1); setMsg({ good: false, text: `${mv.san} is already check - the first move has to PREPARE the check. Try again.` }); return false }
+      let next
+      try { next = pass(g.fen()); new Chess(next) } catch { return false }
+      setFen(next); setN(1); setLast({ from: mv.from, to: mv.to })
+      setMsg({ good: true, text: `${mv.san}. Now give check!` })
+      return true
+    }
+    if (!g.inCheck()) {
+      setTries((t) => t + 1)
+      setMsg({ good: false, text: `${mv.san} isn't check. Your first move went back - try a different plan.` })
+      setTimeout(reset, 900)
+      setFen(g.fen()); setLast({ from: mv.from, to: mv.to })
+      return true
+    }
+    setFen(g.fen()); setLast({ from: mv.from, to: mv.to }); setSolved(true)
+    const stars = tries === 0 ? 3 : tries <= 2 ? 2 : 1
+    if (stars === 3) addXp(5)
+    onDone(stars)
+    setMsg({ good: true, text: `${mv.san}+ Check in two!` })
+    return true
+  }
+  const styles = {}
+  if (last) { styles[last.from] = { background: 'rgba(227,178,60,0.35)' }; styles[last.to] = { background: 'rgba(227,178,60,0.55)' } }
+  return (
+    <div className="solver-layout">
+      <Board fen={fen} side={me} onMove={move} draggable={!solved} styles={styles} />
+      <div className="solver-side card">
+        <div className="course-title"><strong>Check in two</strong><span className="small muted">Move {Math.min(n + 1, 2)} of 2 · your opponent stands still</span></div>
+        <div className="solver-msg">{s.prompt}</div>
+        {msg && <div className={`solver-msg ${msg.good ? 'good' : 'bad'}`} role="status">{msg.text}</div>}
+        <div className="solver-actions"><button className="secondary" onClick={() => { reset(); setSolved(false); setMsg(null) }}><IconRetry /> Restart</button></div>
+      </div>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ lesson player */
 function Lesson({ chapter, lesson, onBack, onNextLesson }) {
   const [i, setI] = useState(() => { const p = getProgress(); const f = lesson.steps.findIndex((s) => !p[s.id]); return f < 0 ? 0 : f })
@@ -269,20 +406,22 @@ function Lesson({ chapter, lesson, onBack, onNextLesson }) {
   return (
     <div className="eg-lesson">
       <div className="solver-top">
-        <button className="secondary" onClick={onBack}>← All endgames</button>
+        <button className="secondary" onClick={onBack}>← {cfg.back}</button>
         <span className="small muted">{chapter.icon} {chapter.title} · <strong>{lesson.title}</strong></span>
       </div>
       <div className="eg-dots" role="tablist" aria-label="Steps">
         {lesson.steps.map((st, k) => (
-          <button key={st.id} role="tab" aria-selected={k === i} title={st.t === 'text' ? st.title : st.t === 'find' ? 'Find the move' : 'Play it out'}
-            className={`eg-dot ${k === i ? 'on' : ''} ${prog[st.id] ? 'done' : ''} t-${st.t}`} onClick={() => setI(k)}>
-            {st.t === 'text' ? '📖' : st.t === 'find' ? '🎯' : '♟'}
+          <button key={st.id} role="tab" aria-selected={k === i} title={st.t === 'text' ? st.title : st.t === 'find' ? 'Find the move' : st.t === 'puzzle' ? `Puzzle${st.level ? ` (${st.level})` : ''}` : 'Play it out'}
+            className={`eg-dot ${k === i ? 'on' : ''} ${prog[st.id] ? 'done' : ''} t-${st.t} ${st.level ? `lvl-${st.level}` : ''}`} onClick={() => setI(k)}>
+            {st.t === 'text' ? '📖' : st.t === 'find' ? '🎯' : st.t === 'puzzle' ? '🧩' : st.t === 'two' ? '✌️' : '♟'}
           </button>
         ))}
       </div>
       {s.t === 'text' && <TextStep key={s.id} s={s} />}
       {s.t === 'find' && <FindStep key={s.id} s={s} onDone={done} />}
       {s.t === 'play' && <PlayStep key={s.id} s={s} onDone={done} />}
+      {s.t === 'puzzle' && <PuzzleStep key={s.id} s={s} onDone={done} />}
+      {s.t === 'two' && <TwoStep key={s.id} s={s} onDone={done} />}
       <div className="eg-nav">
         <button className="secondary" disabled={i === 0} onClick={() => setI(i - 1)}>← Back</button>
         <span className="small muted">Step {i + 1} of {lesson.steps.length}</span>
@@ -295,9 +434,17 @@ function Lesson({ chapter, lesson, onBack, onNextLesson }) {
 
 /* ------------------------------------------------------------------ course overview */
 export default function EndgameView() {
+  return (
+    <CourseView course={ENDGAME_COURSE} solutions={SOLUTIONS} storageKey="smc-endgames-v1" back="All endgames" title="Endgame course"
+      intro={<>From the basic checkmates to Lucena and Philidor, plus the pawn endgames you need to know. Every lesson explains the idea, asks you to find the key move, then makes you <strong>play it out against Stockfish</strong>, which defends perfectly and stops you the moment you throw away the win (or the draw).</>} />
+  )
+}
+
+export function CourseView({ course, solutions = {}, storageKey, back, title, intro }) {
+  cfg.key = storageKey; cfg.solutions = solutions; cfg.back = back
   const [open, setOpen] = useState(null) // { c, l }
   const [, bump] = useState(0)
-  const flat = ENDGAME_COURSE.flatMap((c) => c.lessons.map((l) => ({ c, l })))
+  const flat = course.flatMap((c) => c.lessons.map((l) => ({ c, l })))
   if (open) {
     const idx = flat.findIndex((x) => x.l.id === open.l.id)
     return <Lesson key={open.l.id} chapter={open.c} lesson={open.l} onBack={() => { setOpen(null); bump((n) => n + 1); window.scrollTo({ top: 0 }) }}
@@ -311,25 +458,25 @@ export default function EndgameView() {
     <div className="eg-course">
       <section className="card eg-hero">
         <div>
-          <h3>Endgame course</h3>
-          <p className="small">From the basic checkmates to Lucena and Philidor. Every lesson explains the idea, asks you to find the key move, then makes you <strong>play it out against Stockfish</strong>, which defends perfectly and stops you the moment you throw away the win (or the draw).</p>
+          <h3>{title}</h3>
+          <p className="small">{intro}</p>
           <div className="course-progress" aria-label={`${doneAll} of ${total} steps done`}><span style={{ width: `${(doneAll / total) * 100}%` }} /></div>
           <span className="small muted">{doneAll} of {total} steps done</span>
         </div>
         {next && <button className="big-green" onClick={() => setOpen(next)}>{doneAll ? 'Continue' : 'Start'}: {next.l.title}</button>}
       </section>
-      {ENDGAME_COURSE.map((c, ci) => (
+      {course.map((c, ci) => (
         <section key={c.id} className="card eg-chapter">
           <h3><span aria-hidden="true">{c.icon}</span> {ci + 1}. {c.title}</h3>
           <p className="small muted">{c.blurb}</p>
           <div className="eg-lessons">
             {c.lessons.map((l) => {
               const d = lessonDone(p, l), st = starsOf(p, l)
-              const kinds = { text: 0, find: 0, play: 0 }; for (const s of lessonSteps(l)) kinds[s.t]++
+              const kinds = { text: 0, find: 0, play: 0, puzzle: 0 }; for (const s of lessonSteps(l)) kinds[s.t]++
               return (
                 <button key={l.id} className={`eg-lesson-card ${d === l.steps.length ? 'complete' : ''}`} onClick={() => setOpen({ c, l })}>
                   <strong>{l.title}</strong>
-                  <span className="small muted">{kinds.text ? `📖 ${kinds.text}` : ''} {kinds.find ? `🎯 ${kinds.find}` : ''} {kinds.play ? `♟ ${kinds.play} vs Stockfish` : ''}</span>
+                  <span className="small muted">{kinds.text ? `📖 ${kinds.text}` : ''} {kinds.find ? `🎯 ${kinds.find}` : ''} {kinds.puzzle ? `🧩 ${kinds.puzzle}` : ''} {kinds.play ? `♟ ${kinds.play} vs Stockfish` : ''}</span>
                   <span className="course-progress"><span style={{ width: `${(d / l.steps.length) * 100}%` }} /></span>
                   <span className="small">{d === l.steps.length ? '✓ Done' : `${d}/${l.steps.length}`}{st ? ` · ${'★'.repeat(Math.round(st))}${'☆'.repeat(3 - Math.round(st))}` : ''}</span>
                 </button>

@@ -24,7 +24,7 @@ async function scoreAfter(fen, san) { // from the mover's side, after `san`
   const l = (await c.evaluate(g.fen(), DEPTH)).lines.find((x) => x.pv?.length)
   return l ? -cp(l) : 0
 }
-const steps = allSteps().filter((s) => s.fen).filter((_, i) => i % +SHARDS === +SHARD)
+const steps = allSteps().filter((s) => s.fen && s.t !== 'puzzle').filter((_, i) => i % +SHARDS === +SHARD)
 const out = {}
 for (const s of steps) {
   let g

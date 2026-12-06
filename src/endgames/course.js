@@ -9,6 +9,8 @@
 //           the game so you can try again.
 // Every step needs a unique id (progress and solutions are keyed by it).
 
+import PAWN_PUZZLES from './pawnPuzzles.json'
+
 export const ENDGAME_COURSE = [
   {
     id: 'mates', title: 'Basic checkmates', icon: '♛',
@@ -119,6 +121,94 @@ export const ENDGAME_COURSE = [
           { id: 'bt-2', t: 'find', goal: 'win', side: 'w', fen: '6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1', prompt: 'Break through and make a queen.',
             explain: 'b6! After ...axb6 c6! bxc6 a6, or ...cxb6 a6! bxa6 c6 - a pawn always gets through.' },
           { id: 'bt-3', t: 'play', goal: 'promote', side: 'w', fen: '6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1', moves: 8, prompt: 'Play the breakthrough to the end.', tips: ['b6 first.', 'Then sacrifice again so the third pawn runs.'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'pawnstudy', title: 'Pawn endgames you need to know', icon: '♟',
+    blurb: 'The six ideas behind almost every pawn ending - the square, the wandering square, shouldering, opposition, triangulation and self-stalemate - each with puzzles from easy to hard.',
+    lessons: [
+      {
+        id: 'ps-square', title: 'Rule of the square: both sides',
+        steps: [
+          { id: 'pss-1', t: 'text', title: 'Use the square to attack, too', fen: '8/6k1/8/8/8/8/P7/5K2 w - - 0 1', arrows: [['a2', 'a4']],
+            body: 'The square tells the defender whether he can catch a pawn - and it tells YOU whether pushing your pawn wins the race. A pawn on its starting square can jump two, so its square is drawn from one rank further up. Here, pushing two squares puts the pawn out of the black king\'s reach.' },
+          { id: 'pss-2', t: 'find', level: 'easy', goal: 'win', side: 'w', fen: '8/6k1/8/8/8/8/P7/5K2 w - - 0 1', prompt: 'Win the race: which move puts your pawn out of the king\'s square?',
+            explain: 'a4! The square of the a4 pawn is a4-e4-e8-a8 - the black king on g7 can\'t get in. a3? would let it in.' },
+          { id: 'pss-3', t: 'find', level: 'medium', goal: 'draw', side: 'w', fen: '7k/p7/8/8/8/8/6K1/8 w - - 0 1', prompt: 'Defend: can you still catch the a-pawn? Careful - it hasn\'t moved yet.',
+            explain: 'The a7 pawn can jump to a5, so draw its square from a6 (a6-f6-f1-a1). Only Kf1, Kf2 or Kf3 step into it.' },
+        ],
+      },
+      {
+        id: 'ps-wander', title: 'The wandering square',
+        steps: [
+          { id: 'psw-1', t: 'text', title: 'Two pawns that guard each other', fen: '8/2k5/8/3P4/1P6/8/8/6K1 w - - 0 1', squares: ['b4', 'd5'],
+            body: 'Two passed pawns a little apart can hold off a lone king without help: if the king takes one, the other is outside its square and runs to queen. The king has to stay inside both pawns\' squares at once - a square that "wanders" as the pawns advance. Push the right pawn and the king can\'t keep up with both.' },
+          { id: 'psw-2', t: 'find', level: 'easy', goal: 'win', side: 'w', fen: '8/2k5/8/3P4/1P6/8/8/6K1 w - - 0 1', prompt: 'Your king is far away. Which pawn move wins on its own?',
+            explain: 'b5! Now if the king takes d5, the b-pawn is out of its square; if it goes after b5, d5 runs. The pawns protect each other.' },
+          { id: 'psw-3', t: 'find', level: 'medium', goal: 'win', side: 'w', fen: '8/8/3k4/8/2P1P3/8/8/7K w - - 0 1', prompt: 'Don\'t rush! Find a move that keeps the win.',
+            explain: 'The pawns hold themselves for now - bring your king (Kg1/Kg2/Kh2). c5+? lets the king catch them.' },
+          { id: 'psw-4', t: 'find', level: 'medium', goal: 'draw', side: 'b', fen: '8/8/8/4k3/2P2P2/8/8/K7 b - - 0 1', prompt: 'You\'re the king. Which pawn can you take without the other one running away?',
+            explain: '...Kxf4! You stay inside the c-pawn\'s square, so you can catch it next.' },
+        ],
+      },
+      {
+        id: 'ps-shoulder', title: 'Shouldering and king races',
+        steps: [
+          { id: 'pssh-1', t: 'text', title: 'Use your king as a wall', fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', arrows: [['h8', 'g7'], ['g7', 'f6'], ['f6', 'e5']],
+            body: 'Kings fight each other too. "Shouldering" means walking your king so that it blocks the enemy king\'s path - like a body check. And a king moving diagonally can chase two goals at once: in Réti\'s famous study (1921), the white king looks hopelessly far from both pawns, but by walking down the diagonal it heads for the h-pawn AND for its own c-pawn at the same time.' },
+          { id: 'pssh-2', t: 'find', level: 'hard', goal: 'draw', side: 'w', fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', prompt: 'Réti\'s study: both pawns look lost. Find the only drawing move.',
+            explain: 'Kg7! Down the diagonal: if Black runs the h-pawn, your king reaches its square; if Black takes the c-pawn, you catch the h-pawn. Two goals with one king.' },
+          { id: 'pssh-3', t: 'find', level: 'easy', goal: 'win', side: 'w', fen: '8/8/8/3p4/3P4/4K3/8/4k3 w - - 0 1', prompt: 'King race: both kings want the other\'s pawn. Only one route wins - find it.',
+            explain: 'Kf4! Heading for e5 to win d5, while staying in the way of the black king.' },
+          { id: 'pssh-4', t: 'find', level: 'medium', goal: 'win', side: 'w', fen: '8/8/8/1p6/1P6/2K5/8/2k5 w - - 0 1', prompt: 'Only one king move wins. Which way do you go?',
+            explain: 'Kd4! towards c5 and the b5 pawn. Kb3? or Kd3? and the race fails.' },
+          { id: 'pssh-5', t: 'find', level: 'medium', goal: 'win', side: 'w', fen: '8/8/3p1K2/3P4/5k2/8/8/8 w - - 0 1', prompt: 'Race to the pawns - find the only winning king move.',
+            explain: 'Ke6! straight at d6, and the black king is one tempo short.' },
+          { id: 'pssh-6', t: 'find', level: 'hard', goal: 'win', side: 'w', fen: '8/2k5/3p4/K2P4/8/8/8/8 w - - 0 1', prompt: 'Only one move wins here - and it isn\'t the obvious one.',
+            explain: 'Ka6! The only winning route: towards b7, taking key squares away from the black king.' },
+        ],
+      },
+      {
+        id: 'ps-opposition', title: 'Opposition puzzles',
+        steps: [
+          { id: 'pso-1', t: 'text', title: 'Distant opposition', fen: '3k4/8/8/8/8/8/3P4/3K4 w - - 0 1', squares: ['d1', 'd8'],
+            body: 'The opposition also works at a distance: kings on the same file with an odd number of squares between them. Whoever has to move must give way. With a pawn far back, your king goes first - in front of the pawn - and the pawn moves only when you need a spare tempo.' },
+          { id: 'pso-2', t: 'find', level: 'easy', goal: 'win', side: 'w', fen: '3k4/8/8/8/8/8/3P4/3K4 w - - 0 1', prompt: 'King or pawn first? Find a winning move.',
+            explain: 'King first: Kc2 or Ke2, walking up in front of the pawn. Pushing the pawn now only draws.' },
+          { id: 'pso-3', t: 'find', level: 'medium', goal: 'win', side: 'w', fen: '8/8/8/8/2p2K2/2P5/5k2/8 w - - 0 1', prompt: 'Both pawns are blocked. Find the only winning king move.',
+            explain: 'Ke4! Towards d4 and the c4 pawn, while keeping the black king out.' },
+          { id: 'pso-4', t: 'find', level: 'hard', goal: 'win', side: 'w', fen: '8/8/8/1p2K3/1P6/4k3/8/8 w - - 0 1', prompt: 'Only one move wins.',
+            explain: 'Kd5! Heading for c5 to win b5 - one tempo ahead of the black king.' },
+        ],
+      },
+      {
+        id: 'ps-triangle', title: 'Triangulation',
+        steps: [
+          { id: 'pst-1', t: 'text', title: 'Losing a move on purpose', fen: null,
+            body: 'Sometimes you reach the perfect position - but it\'s YOUR move, and any move spoils it. If it were the opponent\'s move, they\'d have to give way (zugzwang). Pawns can\'t help (they\'re blocked), so you use the king: walk it around a small triangle of three squares and come back to the same square. The opponent\'s king has only two squares to shuffle between, so after your three moves it\'s the same position - with THEM to move.' },
+          { id: 'pst-2', t: 'text', title: 'How to spot it', fen: null,
+            body: '1) You\'ve found a position where you\'d win if it were their move. 2) Your pawns can\'t make a waiting move. 3) Your king has room to make a triangle near the key squares, while their king is stuck between two squares (it must stay near its weak pawn). Then: three king moves around the triangle, and you\'ve passed the move to them.' },
+        ],
+      },
+      {
+        id: 'ps-stalemate', title: 'Self-stalemate',
+        steps: [
+          { id: 'pss2-1', t: 'text', title: 'Saving a lost ending', fen: '5k2/8/5PK1/8/8/8/8/8 b - - 0 1', squares: ['f8', 'g8'],
+            body: 'When you\'re losing, stalemate is your friend. Run your king into the corner or in front of the pawn, so that the attacker can only make progress by taking away your last square - which is stalemate. With extra pieces, look for a "desperado": a piece that keeps checking or offering itself, because taking it leaves your king with no moves.' },
+          { id: 'pss2-2', t: 'find', level: 'easy', goal: 'draw', side: 'b', fen: '5k2/8/5PK1/8/8/8/8/8 b - - 0 1', prompt: 'Where does your king go to save the draw?',
+            explain: '...Kg8! In front of the pawn and next to the corner. After f7+ Kf8 White must give stalemate or let the pawn go.' },
+          { id: 'pss2-3', t: 'find', level: 'hard', goal: 'draw', side: 'b', fen: '7k/5Q2/5K2/8/8/8/8/6r1 b - - 0 1', prompt: 'A whole queen down - but your king has no moves. Find the draw.',
+            explain: '...Rg6+! (or ...Rf1+). The desperado rook: if it\'s taken, it\'s stalemate; if not, it keeps checking.' },
+        ],
+      },
+      {
+        id: 'ps-puzzles', title: 'Pawn endgame puzzles',
+        steps: [
+          { id: 'psp-1', t: 'text', title: 'Real games', fen: null,
+            body: 'Nine pawn endgames from real games, from easy to hard. Use everything from this chapter: count the race, find the square, take the opposition - and watch for stalemate.' },
+          ...PAWN_PUZZLES,
         ],
       },
     ],

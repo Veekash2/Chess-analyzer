@@ -1082,3 +1082,12 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .eg-text h4 { margin: 0 0 6px; }
 .eg-text p { margin: 0 0 8px; line-height: 1.5; }
 .eg-stars { color: #e8b94f; font-size: 1.2rem; letter-spacing: 2px; margin-left: 6px; }
+
+/* ---- course player: levels, coach */
+.lvl-badge { font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
+.lvl-badge.lvl-easy { background: color-mix(in srgb, #2e9e4f 18%, transparent); color: #2e9e4f; }
+.lvl-badge.lvl-medium { background: color-mix(in srgb, #d9a400 20%, transparent); color: #b88a00; }
+.lvl-badge.lvl-hard { background: color-mix(in srgb, #d23c3c 18%, transparent); color: #d23c3c; }
+.eg-dot.lvl-easy { border-color: #2e9e4f; } .eg-dot.lvl-medium { border-color: #d9a400; } .eg-dot.lvl-hard { border-color: #d23c3c; }
+.coach-face { margin-right: 2px; }
+.coach-tip { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; margin: 0; }
