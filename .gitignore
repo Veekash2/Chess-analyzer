@@ -25,3 +25,9 @@ dist-ssr
 
 # Local tool config
 .claude
+
+# desktop app build output
+desktop/node_modules
+desktop/web
+desktop/release
+desktop/out

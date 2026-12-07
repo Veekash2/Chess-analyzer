@@ -226,3 +226,45 @@
 [data-theme='hacker'] .xp-toast { background: #00ff41; color: #000; text-shadow: none; }
 [data-theme='hacker'] ::selection { background: #00ff41; color: #000; }
 @media (prefers-reduced-motion: reduce) { [data-theme='hacker'] .hero h1::after { animation: none; } }
+
+/* ------------------------------------------------------------------ Divine: white, celestial blue and gold */
+:root[data-theme='divine'] {
+  color-scheme: light;
+  --bg: #f4f8fe; --surface: #ffffff; --ink: #1b2a4a; --ink2: #5a6b8c; --line: #dfe7f3;
+  --accent: #4a7fd4; --accent-2: #6b9be3; --accent-ink: #ffffff;
+  --maroon: #1f3a6e; --maroon-2: #152a52; --gold: #c9a243; --gold-soft: #e3c77a; --peacock: #4a7fd4;
+  --win: #3f8f6b; --draw: #8a98b3; --loss: #c0564b;
+  --s1: #4a7fd4; --s2: #c9a243; --s3: #3f8f6b; --s4: #8a6fd1;
+  --rb-light: #ffffff; --rb-dark: #a9c3e8;
+  --brand-ink: #c9a243; --hero-ink: #1b2a4a; --hero-title: #1f3a6e;
+  --title-shadow: 0 0 18px rgba(201, 162, 67, .35);
+  --font-head: 'Cinzel', 'Cormorant Garamond', Georgia, serif; --font-body: 'Inter', system-ui, sans-serif; --font-brand: 'Cinzel', Georgia, serif;
+  font-family: var(--font-body);
+}
+[data-theme='divine'] body {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 255, 255, 1) 0%, rgba(214, 228, 248, .9) 38%, rgba(244, 248, 254, 0) 70%),
+    linear-gradient(180deg, #eef4fd 0%, #f7faff 60%, #ffffff 100%);
+  background-attachment: fixed;
+}
+[data-theme='divine'] .hero {
+  background: radial-gradient(ellipse at 50% 0%, #ffffff 0%, #eaf1fc 55%, #dce8f8 100%);
+  border: 1px solid #e6d3a0; box-shadow: 0 10px 40px rgba(74, 127, 212, .14), inset 0 0 0 1px rgba(255, 255, 255, .9);
+}
+[data-theme='divine'] .hero::before { border-color: rgba(201, 162, 67, .45); }
+[data-theme='divine'] .hero::after { height: 2px; background: linear-gradient(90deg, transparent, #c9a243, #f3dc9b, #c9a243, transparent); opacity: 1; }
+[data-theme='divine'] .hero h1 { font-family: 'Cinzel', Georgia, serif; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #1f3a6e; text-shadow: 0 0 22px rgba(255, 255, 255, 1), 0 0 34px rgba(201, 162, 67, .35); }
+[data-theme='divine'] .hero-logo { filter: drop-shadow(0 0 10px rgba(201, 162, 67, .55)); }
+[data-theme='divine'] .card { background: rgba(255, 255, 255, .92); border: 1px solid #e3eaf5; border-radius: 16px; box-shadow: 0 6px 26px rgba(31, 58, 110, .07); }
+[data-theme='divine'] .card h3, [data-theme='divine'] h4, [data-theme='divine'] h5 { font-family: 'Cinzel', Georgia, serif; letter-spacing: .5px; color: #1f3a6e; }
+[data-theme='divine'] .card h3::before { background: linear-gradient(135deg, #f3dc9b, #c9a243); box-shadow: 0 0 8px rgba(201, 162, 67, .6); }
+[data-theme='divine'] .big-green, [data-theme='divine'] .next-btn { background: linear-gradient(180deg, #5b8fd9, #3e6fc0); color: #fff; border: 1px solid #c9a243; box-shadow: 0 4px 14px rgba(74, 127, 212, .3), inset 0 1px 0 rgba(255, 255, 255, .35); }
+[data-theme='divine'] .secondary { background: #ffffff; color: #1f3a6e; border: 1px solid #d7e2f2; }
+[data-theme='divine'] .secondary:hover { border-color: #c9a243; }
+[data-theme='divine'] .tab.active { background: linear-gradient(180deg, #5b8fd9, #3e6fc0); color: #fff; box-shadow: 0 0 0 1px #c9a243; }
+[data-theme='divine'] .board-wrap { box-shadow: 0 0 0 3px #e6d3a0, 0 0 0 4px #c9a243, 0 10px 34px rgba(31, 58, 110, .18); border-radius: 4px; }
+[data-theme='divine'] .coach-avatar { background: #ffffff; color: #c9a243; box-shadow: 0 0 0 2px #c9a243, 0 0 14px rgba(201, 162, 67, .45); }
+[data-theme='divine'] .toran-line { background: linear-gradient(90deg, transparent, #c9a243, transparent); height: 2px; }
+[data-theme='divine'] .hero .search input, [data-theme='divine'] input, [data-theme='divine'] select { background: #ffffff; color: #1b2a4a; border-color: #d7e2f2; }
+[data-theme='divine'] .xp-toast { background: linear-gradient(180deg, #5b8fd9, #3e6fc0); color: #fff; border: 1px solid #c9a243; }
+[data-theme='divine'] ::selection { background: #c9a243; color: #fff; }

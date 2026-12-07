@@ -1,0 +1,43 @@
+{
+  "name": "singh-master-chess-desktop",
+  "productName": "Singh Master Chess",
+  "version": "1.0.0",
+  "description": "Singh Master Chess as a Windows desktop app - works offline.",
+  "author": "Singh Master Chess",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "build:web": "cd .. && npx vite build --outDir desktop/web --emptyOutDir",
+    "start": "npm run build:web && electron .",
+    "dist": "npm run build:web && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "io.github.veekash2.singhmasterchess",
+    "productName": "Singh Master Chess",
+    "files": [
+      "main.cjs",
+      "icon.png",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Singh Master Chess",
+      "artifactName": "Singh-Master-Chess-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
