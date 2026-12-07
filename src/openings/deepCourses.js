@@ -118,7 +118,7 @@ export const DEEP_IDEAS = {
     setup: '2.Nc3 then f2-f4 (the Vienna Gambit). Knight f3, Qe2 or d4, castle (long after Qe2/Bf4, short after Bd3).',
     plan: 'Take on e5 to gain space, chase the e4 knight, open the f-file and attack the kingside.',
     break: 'f2-f4, then d2-d4 (or Qe2 and long castling).',
-    watch: 'After 3...d5 4.fxe5 Nxe4 the knight on e4 is strong - challenge it with Qe2 or Bd3. Against ...Bc5 don\'t play f4 too early: the bishop eyes g1.',
+    watch: 'After 3...d5 4.fxe5 Nxe4 the knight on e4 is strong - challenge it with Qe2 or Bd3. Against ...Bc5 don\'t play f4 too early: the bishop eyes g1. If they answer 1.e4 with 1...c6 there is no Vienna - use the "Caro-Kann for Vienna players" course.',
   },
   scandi: {
     setup: '1...d5, ...Qxd5, ...Qa5 (or ...Qd6), ...Nf6, ...c6, ...Bf5 or ...Bg4, ...e6, then castle.',
@@ -137,6 +137,12 @@ export const DEEP_IDEAS = {
     plan: 'Attack the base of White\'s pawn chain (d4) with ...c5, ...Nc6, ...Qb6 and ...Nf5; later hit e5 with ...f6.',
     break: '...c7-c5 (always), then ...f7-f6.',
     watch: 'Your c8 bishop is the problem piece - plan ...Bd7, or ...b6 + ...Ba6. In the Winawer, ...Qc7 and ...Rg8 meet Qg4 on the kingside.',
+  },
+  caro2n: {
+    setup: '2.Nc3 (your Vienna move) and 3.Nf3. Against ...Bg4 play h3 and take the bishop pair; against ...dxe4 recapture Nxe4 and chase the bishop with Ng3 and h4.',
+    plan: 'Develop fast, keep e4/d4 flexible, then attack: the bishop pair after ...Bxf3, Bb5+ and g4 after ...Bh5, or Qe2/Bc4 pressure on f7.',
+    break: 'd2-d4 once your pieces are out (or d3 + g3/g4 set-ups after ...Bxf3).',
+    watch: 'After 4.Nxe4 Nd7 play 5.Qe2! - if 5...Ngf6?? then 6.Nd6 is smothered mate. And after ...Bh5, exd5 + Bb5+ + g4 + Ne5 is the sharp way to punish the bishop.',
   },
 }
 
@@ -250,5 +256,55 @@ export const FRENCH_FULL = {
     Bg4: 'Pin the knight.',
     Be7: 'Solid development.',
     Nfd7: 'Retreat and prepare ...c5.',
+  },
+}
+
+export const CARO_2N_FULL = {
+  id: 'caro2n', name: 'Caro-Kann for Vienna players: Two Knights', side: 'w', level: 'Intermediate', full: true,
+  blurb: 'When they answer 1.e4 with 1...c6 there is no Vienna - so keep your 2.Nc3 and play the Two Knights: 2...d5 3.Nf3. Fast development, attacks on Black\'s light-squared bishop and a famous smothered-mate trap.',
+  lines: [
+    // Chapter 1: 3...Bg4 - take the bishop pair
+    L('3...Bg4 4.h3 Bxf3: bishop pair', 'e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 e6 d3 Nf6 Bd2 Nbd7 g3 Bb4 Bg2'),
+    L('3...Bg4 4.h3 Bxf3: 5...Nf6', 'e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 Nf6 d3 e6 Bd2 Nbd7 g4'),
+    L('3...Bg4 4.h3 Bh5: Bb5+ and g4', 'e4 c6 Nc3 d5 Nf3 Bg4 h3 Bh5 exd5 cxd5 Bb5+ Nc6 g4 Bg6 Ne5 Rc8 d4'),
+    // Chapter 2: 3...dxe4 4.Nxe4
+    L('4...Bf5 5.Ng3: chase the bishop', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Ne5 Bh7 Bc4 e6 Qh5 g6 Qe2'),
+    L('4...Nd7 TRAP: 5.Qe2 Ngf6?? 6.Nd6#', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Nd7 Qe2 Ngf6 Nd6#'),
+    L('4...Nd7 5.Qe2 Ndf6', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Nd7 Qe2 Ndf6 Nxf6+ Nxf6 d4 Bg4 Bd2'),
+    L('4...Nf6 5.Nxf6+ exf6', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Nf6 Nxf6+ exf6 d4 Bd6 Bd3 O-O O-O'),
+    L('4...Nf6 5.Nxf6+ gxf6', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Nf6 Nxf6+ gxf6 d4 Bg4 Be2 e6 c3'),
+    // Chapter 3: 3...Nf6 and the rest
+    L('3...Nf6 4.e5', 'e4 c6 Nc3 d5 Nf3 Nf6 e5 Nfd7 d4 e6 Bd3 c5 O-O Nc6 Re1'),
+    L('3...e6 (French-like)', 'e4 c6 Nc3 d5 Nf3 e6 d4 Nf6 e5 Nfd7 Bd3 c5 O-O'),
+    L('2...g6', 'e4 c6 Nc3 g6 d4 d5 h3 Bg7 Nf3 dxe4 Nxe4'),
+  ],
+  notes: {
+    Nc3: 'Your Vienna move! Develop and defend e4 - no need for d4 yet.',
+    Nf3: 'The Two Knights: both knights out, aiming at e5 and d4.',
+    h3: 'Ask the bishop right away: give up the bishop pair, or retreat into Bb5+ and g4 tricks.',
+    Qxf3: 'Recapture with the queen - you now have the bishop pair and pressure on f7 and d5.',
+    d3: 'Solid: keep e4 strong and open the c1 bishop.',
+    Bd2: 'Develop and prepare to castle long.',
+    g3: 'Fianchetto: the bishop on g2 will hit d5 and the long diagonal.',
+    Bg2: 'Bishop to the long diagonal; castle next.',
+    g4: 'Grab kingside space - your bishops and queen support an attack.',
+    exd5: 'Open the c-file and prepare Bb5+.',
+    'Bb5+': 'Pin the c6 knight - it can\'t stop your Ne5 ideas.',
+    Ne5: 'A dominant knight: it hits the pinned c6 knight and f7.',
+    d4: 'Take the centre now that your pieces are ready.',
+    Nxe4: 'Recapture with a strong centralised knight.',
+    Ng3: 'Hit the f5 bishop - you gain time with every chase.',
+    h4: 'Threaten h5, trapping the bishop on g6.',
+    Bc4: 'Aim at f7 - Black\'s weak spot.',
+    Qh5: 'Pressure on f7 - Black has to weaken with ...g6.',
+    Qe2: 'Queen to e2: keeps pressure on e6 and prepares castling.',
+    'Nd6#': 'Smothered mate! The black pieces block their own king.',
+    'Nxf6+': 'Swap knights so Black\'s pawns get worse.',
+    Bd3: 'Develop towards Black\'s king.',
+    'O-O': 'Castle - king safe, rook ready for e1.',
+    Be2: 'Develop calmly; Black\'s pawns are a long-term weakness.',
+    c3: 'Support d4 - your centre is rock solid.',
+    e5: 'Gain space and kick the f6 knight.',
+    Re1: 'Rook behind the e5 pawn - your space advantage is secure.',
   },
 }

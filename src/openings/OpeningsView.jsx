@@ -185,7 +185,8 @@ function Reasons({ list }) {
 /* ------------------------------------------------------------------ trainer */
 // mode: 'learn' (arrows), 'practice' (from memory, any line), 'review' (one scheduled line, from memory)
 // focus: practise just this line (from "Drill it"); leak: what you played in your games
-function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null, leak = null, review = null, rush = null, onBack, onPlayOut }) {
+function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: startFocus = null, leak = null, review = null, rush = null, onBack, onPlayOut }) {
+  const [focus, setFocus] = useState(startFocus) // practise one chosen line (null = mix them all)
   const me = course.side
   const customPieces = useCustomPieces()
   const [wrap, W] = useWidth(520)
@@ -412,6 +413,21 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus = null
               <summary><IconBulb /> Key ideas</summary>
               <Ideas id={course.id} />
             </details>
+          )}
+          {!rush && !review && (
+            <label className="line-pick small">
+              <span>{mode === 'learn' ? 'Learn line' : 'Practise'}</span>
+              <select value={mode === 'learn' ? lineIdx : focus ?? 'all'}
+                onChange={(e) => {
+                  const v = e.target.value
+                  if (mode === 'learn') setLineIdx(+v)
+                  else setFocus(v === 'all' ? null : +v)
+                  setRound((r) => r + 1)
+                }}>
+                {mode !== 'learn' && <option value="all">All lines (mixed)</option>}
+                {course.lines.map((l, i) => <option key={l.name} value={i}>{i + 1}. {l.name}</option>)}
+              </select>
+            </label>
           )}
           <div className="bot-moves">
             {rows.length ? rows.map(([a, b], i) => (

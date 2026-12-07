@@ -1113,3 +1113,7 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .calc-line li.theirs { border-left: 4px solid #d63a3a; }
 .calc-who { font-size: .72rem; opacity: .65; font-family: var(--font-body, system-ui); }
 .calc-solution { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+/* ---- opening trainer: choose a line */
+.line-pick { display: grid; gap: 4px; }
+.line-pick select { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .95rem; }
