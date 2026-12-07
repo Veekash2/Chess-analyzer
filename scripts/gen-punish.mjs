@@ -27,7 +27,8 @@ const evalFor = async (e, fen, d) => { const g = new Chess(fen); if (g.isCheckma
 
 // positions where it's the opponent's move, with every book move there (from any line of the course)
 const pos = new Map()
-for (const c of COURSES) for (const l of c.lines) {
+const ONLY = process.env.PUNISH_ONLY ? process.env.PUNISH_ONLY.split(',') : null
+for (const c of COURSES.filter((x) => !ONLY || ONLY.includes(x.id))) for (const l of c.lines) {
   const g = new Chess()
   for (let i = 0; i < Math.min(l.moves.length, MAX_PLY); i++) {
     if (g.turn() !== c.side) {
