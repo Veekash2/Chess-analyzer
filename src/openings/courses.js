@@ -13,7 +13,7 @@ export const COMMON_NOTES = {
 
 import { MORE_COURSES } from './moreCourses'
 import { YOUR_COURSES } from './yourCourses'
-import { VIENNA_FULL, SCANDI_FULL, SCOTCH_FULL, FRENCH_FULL, CARO_2N_FULL } from './deepCourses'
+import { VIENNA_FULL, SCANDI_FULL, SCOTCH_FULL, FRENCH_FULL, CARO_2N_FULL, SICILIAN_VIENNA_FULL } from './deepCourses'
 
 const L = (name, moves) => ({ name, moves: moves.split(' ') })
 
@@ -290,11 +290,17 @@ export const COURSES = [
 
 COURSES.push(...MORE_COURSES, ...YOUR_COURSES)
 // the full Vienna and Scandinavian courses replace the short versions (same id keeps your progress)
-for (const full of [VIENNA_FULL, SCANDI_FULL, SCOTCH_FULL, FRENCH_FULL, CARO_2N_FULL]) {
+for (const full of [VIENNA_FULL, SCANDI_FULL, SCOTCH_FULL, FRENCH_FULL, CARO_2N_FULL, SICILIAN_VIENNA_FULL]) {
   const i = COURSES.findIndex((c) => c.id === full.id)
   if (i >= 0) COURSES[i] = full
   else COURSES.push(full)
 }
+
+// Your White repertoire is built around the Vienna: 1.e4 and 2.Nc3 against everything.
+// The other White courses are left out (their progress stays saved in this browser).
+export const WHITE_REPERTOIRE = ['vienna', 'sicvienna', 'caro2n']
+for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].side === 'w' && !WHITE_REPERTOIRE.includes(COURSES[i].id)) COURSES.splice(i, 1)
+COURSES.sort((a, b) => (a.side === b.side && a.side === 'w' ? WHITE_REPERTOIRE.indexOf(a.id) - WHITE_REPERTOIRE.indexOf(b.id) : 0))
 
 // ---- progress (which lines you have practised without mistakes), kept in this browser
 const KEY = 'smc-openings-v1'

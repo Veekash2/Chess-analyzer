@@ -118,7 +118,7 @@ export const DEEP_IDEAS = {
     setup: '2.Nc3 then f2-f4 (the Vienna Gambit). Knight f3, Qe2 or d4, castle (long after Qe2/Bf4, short after Bd3).',
     plan: 'Take on e5 to gain space, chase the e4 knight, open the f-file and attack the kingside.',
     break: 'f2-f4, then d2-d4 (or Qe2 and long castling).',
-    watch: 'After 3...d5 4.fxe5 Nxe4 the knight on e4 is strong - challenge it with Qe2 or Bd3. Against ...Bc5 don\'t play f4 too early: the bishop eyes g1. If they answer 1.e4 with 1...c6 there is no Vienna - use the "Caro-Kann for Vienna players" course.',
+    watch: 'After 3...d5 4.fxe5 Nxe4 the knight on e4 is strong - challenge it with Qe2 or Bd3. Against ...Bc5 don\'t play f4 too early: the bishop eyes g1. If they answer 1...c6 or 1...c5 there is no Vienna - keep 2.Nc3 with the "Caro-Kann for Vienna players" and "Sicilian for Vienna players: Grand Prix" courses.',
   },
   scandi: {
     setup: '1...d5, ...Qxd5, ...Qa5 (or ...Qd6), ...Nf6, ...c6, ...Bf5 or ...Bg4, ...e6, then castle.',
@@ -143,6 +143,12 @@ export const DEEP_IDEAS = {
     plan: 'Develop fast, keep e4/d4 flexible, then attack: the bishop pair after ...Bxf3, Bb5+ and g4 after ...Bh5, or Qe2/Bc4 pressure on f7.',
     break: 'd2-d4 once your pieces are out (or d3 + g3/g4 set-ups after ...Bxf3).',
     watch: 'After 4.Nxe4 Nd7 play 5.Qe2! - if 5...Ngf6?? then 6.Nd6 is smothered mate. And after ...Bh5, exd5 + Bb5+ + g4 + Ne5 is the sharp way to punish the bishop.',
+  },
+  sicvienna: {
+    setup: '2.Nc3 (your Vienna move), then f4 and Nf3; bishop to c4 or b5, castle short, d3.',
+    plan: 'The Grand Prix attack: Qe1-h4, then f5 (and Bh6 / Ng5) against Black’s king. Against ...Nd4, swap it off with Nxd4 or give the b5 bishop for it.',
+    break: 'f4-f5 - the same f-pawn as in the Vienna Gambit.',
+    watch: 'If Black plays ...d5 early, take exd5 and develop fast before Black castles. Don’t rush Qh4 against ...Bd7 set-ups - first Bxc6 to double Black’s pawns.',
   },
 }
 
@@ -306,5 +312,52 @@ export const CARO_2N_FULL = {
     c3: 'Support d4 - your centre is rock solid.',
     e5: 'Gain space and kick the f6 knight.',
     Re1: 'Rook behind the e5 pawn - your space advantage is secure.',
+  },
+}
+
+export const SICILIAN_VIENNA_FULL = {
+  id: 'sicvienna', name: 'Sicilian for Vienna players: Grand Prix', side: 'w', level: 'Intermediate', full: true,
+  blurb: 'Against 1...c5 keep your Vienna move 2.Nc3 and play f4 - the Grand Prix Attack. The same f-pawn idea as the Vienna Gambit: develop fast, castle, then Qe1-h4 and f5 against the king.',
+  lines: [
+    // Chapter 1: 2...Nc6 with Bc4
+    L('2...Nc6: Bc4 and the f5 push', 'e4 c5 Nc3 Nc6 f4 g6 Nf3 Bg7 Bc4 e6 f5 Nge7 fxe6 dxe6 d3 O-O O-O'),
+    L('2...Nc6: Bc4 vs ...d6', 'e4 c5 Nc3 Nc6 f4 g6 Nf3 Bg7 Bc4 d6 O-O e6 d3 Nge7 Qe1 O-O Qh4'),
+    // Chapter 2: 2...Nc6 with Bb5
+    L('2...Nc6: Bb5 vs ...Nd4', 'e4 c5 Nc3 Nc6 f4 g6 Nf3 Bg7 Bb5 Nd4 O-O Nxb5 Nxb5 d6 d3 Nf6 Qe1'),
+    L('2...Nc6: Bb5, Bxc6 and Qe1-h4', 'e4 c5 Nc3 Nc6 f4 d6 Nf3 g6 Bb5 Bd7 O-O Bg7 d3 Nf6 Qe1 O-O Bxc6 Bxc6 Qh4'),
+    L('2...Nc6 3...e6: Bb5', 'e4 c5 Nc3 Nc6 f4 e6 Nf3 d5 Bb5 Ne7 exd5 exd5 O-O'),
+    // Chapter 3: 2...d6
+    L('2...d6: Bc4 set-up', 'e4 c5 Nc3 d6 f4 Nf6 Nf3 g6 Bc4 Bg7 O-O O-O d3 Nc6 Qe1'),
+    L('2...d6 3...Nc6: Bb5', 'e4 c5 Nc3 d6 f4 Nc6 Nf3 g6 Bb5 Bd7 O-O Bg7 d3 Nf6 Qe1'),
+    // Chapter 4: 2...e6
+    L('2...e6 3...d5: 4...d4', 'e4 c5 Nc3 e6 f4 d5 Nf3 d4 Ne2 Nc6 g3 Nf6 Bg2 Be7 O-O'),
+    L('2...e6 3...d5: 4...dxe4', 'e4 c5 Nc3 e6 f4 d5 Nf3 dxe4 Nxe4 Be7 Bb5+ Bd7 Bxd7+ Qxd7 O-O'),
+    L('2...e6 3...Nc6', 'e4 c5 Nc3 e6 f4 Nc6 Nf3 d5 Bb5 Ne7 O-O'),
+    // Chapter 5: 2...a6 and 2...g6
+    L('2...a6: closed set-up', 'e4 c5 Nc3 a6 g3 b5 Bg2 Bb7 d3 e6 f4 d6 Nf3 Nf6 O-O'),
+    L('2...g6', 'e4 c5 Nc3 g6 f4 Bg7 Nf3 Nc6 Bc4 e6 d3 Nge7 O-O O-O Qe1 d5 Bb3'),
+  ],
+  notes: {
+    Nc3: 'Your Vienna move! Develop and keep d4 back - Black\'s usual Sicilian plans don\'t work.',
+    f4: 'The Grand Prix: the same f-pawn as the Vienna Gambit - space and a kingside attack.',
+    Nf3: 'Develop and support e5 and the f-pawn.',
+    Bc4: 'Aim at e6 and f7 - the bishop backs up a later f5.',
+    Bb5: 'Pin/pressure the c6 knight, and give it up for it if needed - doubled pawns for Black.',
+    f5: 'The f5 break: open the f-file towards Black\'s king.',
+    fxe6: 'Open lines - your rook will use the f-file.',
+    d3: 'Solid support for e4; the c1 bishop can come out later.',
+    'O-O': 'Castle - your rook is already on the half-open f-file.',
+    Qe1: 'The Grand Prix queen manoeuvre: Qe1 then Qh4, joining the kingside attack.',
+    Qh4: 'Queen on h4: ready for f5, Bh6 and Ng5 against the black king.',
+    Nxb5: 'Recapture - the knight eyes d6 and c7.',
+    exd5: 'Open the e-file before Black is castled.',
+    Ne2: 'Retreat towards g3 or d4 - the knight stays flexible.',
+    g3: 'Fianchetto: the bishop on g2 controls the long diagonal.',
+    Bg2: 'Bishop to g2: strong on the long diagonal; castle next.',
+    Nxe4: 'Recapture with a strong centralised knight.',
+    'Bb5+': 'Check first: swap off Black\'s good bishop.',
+    'Bxd7+': 'Take - you get a lead in development.',
+    Bb3: 'Retreat, keeping the bishop on the a2-g8 diagonal.',
+    Bxc6: 'Give up the bishop: Black gets doubled c-pawns, and your attack starts with Qh4.',
   },
 }

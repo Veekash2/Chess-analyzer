@@ -48,7 +48,7 @@ export default function Punish({ onBack, onPlayOut }) {
   const [cur, setCur] = useState(null)
   const [n, setN] = useState(0)
   const [st, setSt] = useState(getState)
-  useEffect(() => { loadPuzzles().then(setAll) }, [])
+  useEffect(() => { loadPuzzles().then((d) => setAll(d.filter((p) => COURSES.some((c) => c.id === p.c)))) }, [])
 
   const pool = useMemo(() => {
     if (!all) return []
