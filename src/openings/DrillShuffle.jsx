@@ -11,7 +11,7 @@ export default function DrillShuffle(props) {
   const { courses, Trainer, preset = null, onBack, onPlayOut } = props
   const [course, setCourse] = useState(preset)
   const path = useMemo(() => (course ? buildPath(course) : null), [course])
-  const [picked, setPicked] = useState(() => new Set())
+  const [picked, setPicked] = useState(() => new Set(preset ? buildPath(preset).chapters.map((_, i) => i) : [])) // all chapters ticked to start
   const [run, setRun] = useState(null) // { queue: [lineIdx], pos, mistakes, perfect }
   const [done, setDone] = useState(null)
 
