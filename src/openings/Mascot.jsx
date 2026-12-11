@@ -47,8 +47,8 @@ export default function Mascot({ say }) {
   if (!shown) return null
   return (
     <div className="gaja" role="status" key={shown.id}>
+      <GajaFace size={72} mood={shown.mood} />
       <div className="gaja-bubble">{shown.text}</div>
-      <GajaFace size={84} mood={shown.mood} />
     </div>
   )
 }

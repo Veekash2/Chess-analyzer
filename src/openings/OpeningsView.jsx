@@ -352,7 +352,6 @@ export function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus
       </div>
       <div className="solver-layout">
         <div className="solver-board" ref={wrap}>
-          <Mascot say={coach} />
           <div className="board-wrap" style={{ width: size, height: size }}>
             <Chessboard
               id="opening-board" position={fen} boardWidth={size}
@@ -377,6 +376,7 @@ export function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus
 
         <div className="solver-side card">
           {toast && <div key={toast.id} className={`xp-toast ${toast.big ? 'big' : ''}`} role="status">{toast.text}</div>}
+          <Mascot say={coach} />
           <div className="course-title">
             <strong>{course.name}</strong>
             <span className="small muted">You play {me === 'w' ? 'White' : 'Black'} · {mode === 'learn' ? `Line ${lineIdx + 1} of ${course.lines.length}` : `${mistakes} mistake${mistakes === 1 ? '' : 's'}`}</span>

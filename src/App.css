@@ -1169,6 +1169,8 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .shuffle-bar span { display: block; height: 100%; background: #50a03c; transition: width .3s; }
 /* ---- Gaja the mascot */
 .solver-board { position: relative; }
-.gaja { position: absolute; right: -6px; bottom: 34px; z-index: 6; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; animation: gaja-pop .35s cubic-bezier(.2, 1.4, .5, 1) both; }
-.gaja-bubble { max-width: 230px; background: #fff; color: #1b2a4a; border: 2px solid #1b2a4a; border-radius: 14px 14px 2px 14px; padding: 8px 10px; font-size: .88rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.25); margin-bottom: 52px; }
+.gaja { display: flex; align-items: center; gap: 6px; animation: gaja-pop .35s cubic-bezier(.2, 1.4, .5, 1) both; }
+.gaja .gaja-face { flex: 0 0 auto; }
+.gaja-bubble { position: relative; flex: 1; background: #fff; color: #1b2a4a; border: 2px solid #1b2a4a; border-radius: 14px; padding: 8px 10px; font-size: .9rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.gaja-bubble::before { content: ''; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-right-color: #1b2a4a; border-left: 0; }
 @keyframes gaja-pop { 0% { transform: translateY(30px) scale(.6); opacity: 0 } 100% { transform: none; opacity: 1 } }
