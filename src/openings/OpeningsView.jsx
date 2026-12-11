@@ -15,8 +15,12 @@ import { IconBulb, IconFlip, IconRetry, IconStar } from '../review/icons'
 import { explainMove } from './explain'
 import { XP, addXp, getFun, rankFor, recordQuiz, saveRush } from './fun'
 import Punish, { PunishCard } from './Punish'
+import Mascot from './Mascot'
+import CourseMap from './CourseMap'
+import DrillShuffle from './DrillShuffle'
 
 const GREEN = 'rgba(80,160,60,0.9)'
+const pick = (a) => a[Math.floor(Math.random() * a.length)]
 
 /* ------------------------------------------------------------------ key ideas */
 function Ideas({ id, compact }) {
@@ -106,7 +110,7 @@ function BookLeaks({ rows, username, onDrill }) {
 }
 
 /* ------------------------------------------------------------------ course list */
-function CourseList({ onOpen }) {
+function CourseList({ onOpen, onMap }) {
   const progress = getProgress()
   const srs = getSrs()
   const now = Date.now()
@@ -140,8 +144,8 @@ function CourseList({ onOpen }) {
                   )}
                   {openIdeas === c.id && <Ideas id={c.id} compact />}
                   <div className="course-btns">
-                    <button className="secondary" onClick={() => onOpen({ course: c, mode: 'learn' })}>Learn</button>
-                    <button className="big-green slim" onClick={() => onOpen({ course: c, mode: 'practice' })}>Practice</button>
+                    <button className="big-green slim" onClick={() => onMap(c)}>Open course ▶</button>
+                    <button className="secondary" onClick={() => onOpen({ course: c, mode: 'practice' })}>Free practice</button>
                   </div>
                 </div>
               )
@@ -185,7 +189,9 @@ function Reasons({ list }) {
 /* ------------------------------------------------------------------ trainer */
 // mode: 'learn' (arrows), 'practice' (from memory, any line), 'review' (one scheduled line, from memory)
 // focus: practise just this line (from "Drill it"); leak: what you played in your games
-function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: startFocus = null, leak = null, review = null, rush = null, onBack, onPlayOut }) {
+export function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: startFocus = null, leak = null, review = null, rush = null, path = null, onBack, onPlayOut }) {
+  const [coach, setCoach] = useState(null) // Gaja the mascot: { text, mood, id }
+  const say = (text, mood = 'happy', ms) => setCoach({ text, mood, ms, id: Date.now() })
   const [focus, setFocus] = useState(startFocus) // practise one chosen line (null = mix them all)
   const me = course.side
   const customPieces = useCustomPieces()
@@ -245,8 +251,10 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
     const clean = drill && mistakes === 0
     let next = null
     if (rush) { setDone({ name: line.name, clean }); rush.onDone(clean); return }
+    if (path) { if (drill) { markLine(course.id, line.name, clean); srsRecord(course.id, line.name, clean) } else srsLearned(course.id, line.name); setDone({ name: line.name, clean }); setMsg({ kind: 'good', text: mistakes === 0 ? `🎉 ${drill ? 'Perfect - the whole line from memory!' : 'Line learned!'}` : `Line complete with ${mistakes} mistake${mistakes === 1 ? '' : 's'}.` }); say(mistakes === 0 ? pick(['Shabash! Perfect!', 'Brilliant - not a single slip!', 'You know this line!']) : 'Done! Drill it again and it will stick.', mistakes === 0 ? 'wow' : 'happy'); path.onFinish(mistakes); return }
     if (drill) { markLine(course.id, line.name, clean); next = srsRecord(course.id, line.name, clean) } else srsLearned(course.id, line.name)
     setDone({ name: line.name, clean })
+    if (clean) say(pick(['Shabash! Perfect line!', 'Not a single slip - brilliant!']), 'wow')
     gain(clean ? XP.cleanLine : XP.line, clean ? 'perfect line!' : 'line complete')
     const when = next ? ` Next review ${whenText(next.due)} (${boxLabel(next.box).toLowerCase()}).` : ''
     setMsg({ kind: 'good', text: clean ? `🎉 Perfect! You played the whole line from memory.${when}` : mode === 'learn' ? 'Line complete! It will come up in your daily review - or try it in Practice now.' : `Line complete with ${mistakes} mistake${mistakes === 1 ? '' : 's'}. It will come back soon so it sticks.${when}` })
@@ -297,6 +305,7 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
     // ...without naming squares, so you still work the move out yourself
     const purpose = expected.length ? explainMove(fen, expected[0], lastVerbose(history)).reasons[0]?.text.replace(/ \(no [^)]*\)/, '').replace(/ (on|to|from) [a-h][1-8]/g, '').replace(/^./, (c) => c.toLowerCase()) : null
     setMsg({ kind: 'bad', text: `${mv.san} is not the book move here.${purpose ? ` Look for a move that does this: ${purpose.replace(/\.$/, '')}.` : ''}${mistakes >= 1 && !rush ? ' The hint shows the piece.' : ''}` })
+    say(purpose ? `Not ${mv.san}! Think: which move ${purpose.charAt(0).toLowerCase() + purpose.slice(1).replace(/\.$/, '')}?` : `Not ${mv.san} - try again!`, 'oops', 6000)
     return false
   }
 
@@ -330,8 +339,8 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
   return (
     <div className="bot-game opening-trainer">
       <div className="solver-top">
-        <button className="secondary" onClick={onBack}>← {rush ? 'Stop Rush' : review ? 'Stop review' : 'All openings'}</button>
-        {rush ? rush.hud : review ? (
+        <button className="secondary" onClick={onBack}>← {path ? path.backLabel || 'Course map' : rush ? 'Stop Rush' : review ? 'Stop review' : 'All openings'}</button>
+        {path ? path.hud : rush ? rush.hud : review ? (
           <span className="review-pos small"><strong>Daily review</strong> · line {review.pos + 1} of {review.total}</span>
         ) : (
           <div className="tabs chips small-chips" role="radiogroup" aria-label="Mode">
@@ -343,6 +352,7 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
       </div>
       <div className="solver-layout">
         <div className="solver-board" ref={wrap}>
+          <Mascot say={coach} />
           <div className="board-wrap" style={{ width: size, height: size }}>
             <Chessboard
               id="opening-board" position={fen} boardWidth={size}
@@ -414,7 +424,7 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
               <Ideas id={course.id} />
             </details>
           )}
-          {!rush && !review && (
+          {!rush && !review && !path && (
             <label className="line-pick small">
               <span>{mode === 'learn' ? 'Learn line' : 'Practise'}</span>
               <select value={mode === 'learn' ? lineIdx : focus ?? 'all'}
@@ -434,12 +444,17 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
               <div key={i} className="mv-row"><span className="mv-no">{i + 1}.</span><span className="mv">{a}</span><span className="mv">{b || ''}</span></div>
             )) : <p className="muted small">{me === 'w' ? 'You move first.' : 'Waiting for White\'s first move...'}</p>}
           </div>
-          {drill && !rush && !review && (
+          {drill && !rush && !review && !path?.noQuiz && (
             <label className="check small"><input type="checkbox" checked={quizOn} onChange={(e) => { setQuizOn(e.target.checked); try { localStorage.setItem('smc-why-quiz', e.target.checked ? 'on' : 'off') } catch { /* ignore */ } }} /> "Why?" questions while I practise</label>
           )}
-          {rush ? null : !done ? (
+          {rush ? null : done && path ? (
+            <div className="solver-actions end">
+              <button className="big-green" onClick={path.onNext}><IconStar size={20} /> {path.nextLabel || 'Continue'}</button>
+              <button className="secondary" onClick={() => setRound((r) => r + 1)}>Try again</button>
+            </div>
+          ) : !done ? (
             <div className="solver-actions">
-              {drill && <button className="secondary" onClick={() => setHintLevel((h) => Math.min(2, h + 1))} disabled={turn !== me}><IconBulb /> {hintLevel === 0 ? 'Hint' : 'Show move'}</button>}
+              {drill && <button className="secondary" onClick={() => { if (hintLevel === 0 && expected.length) { const w = explainMove(fen, expected[0], lastVerbose(history)).reasons[0]?.text; say(w ? `Hint: look for a move that ${w.charAt(0).toLowerCase() + w.slice(1).replace(/ (on|to|from) [a-h][1-8]/g, '').replace(/\.$/, '')}.` : 'Hint: the green square shows the piece to move.', 'happy', 7000) } setHintLevel((h) => Math.min(2, h + 1)) }} disabled={turn !== me}><IconBulb /> {hintLevel === 0 ? 'Hint' : 'Show move'}</button>}
               <button className="secondary" onClick={() => setRound((r) => r + 1)}><IconRetry /> Restart line</button>
             </div>
           ) : review ? (
@@ -461,7 +476,7 @@ function Trainer({ course, mode: startMode, lineIdx: startLine = 0, focus: start
 }
 
 /* ------------------------------------------------------------------ rank, XP, streak */
-function FunBar({ onRush }) {
+function FunBar({ onRush, onShuffle }) {
   const f = getFun()
   const r = rankFor(f.xp)
   return (
@@ -479,7 +494,10 @@ function FunBar({ onRush }) {
         <span title="Best Opening Rush score"><b>⚡ {f.bestRush}</b><span className="small muted">Rush best</span></span>
         {f.quizTotal > 0 && <span title="'Why?' questions answered right"><b>🧠 {Math.round((100 * f.quizRight) / f.quizTotal)}%</b><span className="small muted">know why</span></span>}
       </div>
-      <button className="big-green slim rush-btn" onClick={onRush}>⚡ Opening Rush</button>
+      <div className="fun-btns">
+        <button className="big-green slim rush-btn" onClick={onShuffle}>🔀 Drill Shuffle</button>
+        <button className="secondary slim rush-btn" onClick={onRush}>⚡ Opening Rush</button>
+      </div>
     </section>
   )
 }
@@ -553,11 +571,15 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
   const [session, setSession] = useState(null) // daily review: { queue: [{course, lineIdx}], pos }
   const [rushing, setRushing] = useState(false)
   const [punishing, setPunishing] = useState(false)
+  const [mapCourse, setMapCourse] = useState(null)
+  const [shuffling, setShuffling] = useState(null) // { preset: course | null }
   const [, refresh] = useState(0)
-  const home = () => { setOpen(null); setSession(null); setRushing(false); setPunishing(false); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
+  const home = () => { setOpen(null); setSession(null); setRushing(false); setPunishing(false); setMapCourse(null); setShuffling(null); refresh((n) => n + 1); window.scrollTo({ top: 0 }) }
 
   if (rushing) return <Rush onBack={home} onPlayOut={onPlayOut} />
   if (punishing) return <Punish onBack={home} onPlayOut={onPlayOut} />
+  if (shuffling) return <DrillShuffle courses={COURSES} Trainer={Trainer} preset={shuffling.preset} onBack={() => { if (shuffling.preset) { setShuffling(null); setMapCourse(shuffling.preset) } else home() }} onPlayOut={onPlayOut} />
+  if (mapCourse && !open) return <CourseMap key={mapCourse.id} course={mapCourse} Trainer={Trainer} onBack={home} onPlayOut={onPlayOut} onPractice={() => { setShuffling({ preset: mapCourse }); setMapCourse(null); window.scrollTo({ top: 0 }) }} />
 
   if (session) {
     const item = session.queue[session.pos]
@@ -571,7 +593,7 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
   }
   return (
     <>
-      <FunBar onRush={() => { setRushing(true); window.scrollTo({ top: 0 }) }} />
+      <FunBar onRush={() => { setRushing(true); window.scrollTo({ top: 0 }) }} onShuffle={() => { setShuffling({ preset: null }); window.scrollTo({ top: 0 }) }} />
       <PunishCard onStart={() => { setPunishing(true); window.scrollTo({ top: 0 }) }} />
       <div className="openings-dash">
         <DailyReview onStart={() => { const q = dueLines(COURSES); if (q.length) setSession({ queue: q, pos: 0 }) }} />
@@ -580,7 +602,7 @@ export default function OpeningsView({ onPlayOut, rows, username }) {
           setOpen({ course: l.course, mode: 'practice', focus: l.lineIdx, lineIdx: l.lineIdx, leak: l })
         }} />
       </div>
-      <CourseList onOpen={setOpen} />
+      <CourseList onOpen={setOpen} onMap={(c) => { setMapCourse(c); window.scrollTo({ top: 0 }) }} />
     </>
   )
 }
