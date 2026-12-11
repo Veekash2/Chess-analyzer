@@ -98,8 +98,8 @@ export function buildPath(course) {
     chapters = [{ title: course.name, studies: course.lines.map((l, i) => ({ title: l.name, question: `How do you play the ${l.name}?`, lines: [i] })) }]
   }
   let si = 0
-  for (const ch of chapters) for (const s of ch.studies) { s.index = si; s.tiles = tilesFor(course.id, si, s.lines); si++ }
-  const tiles = chapters.flatMap((c) => c.studies.flatMap((s) => s.tiles.map((t) => ({ ...t, study: s }))))
+  for (const ch of chapters) for (const s of ch.studies) { s.index = si; s.tiles = tilesFor(course.id, si, s.lines).map((t) => ({ ...t, study: s })); si++ }
+  const tiles = chapters.flatMap((c) => c.studies.flatMap((s) => s.tiles))
   return { chapters, tiles }
 }
 
