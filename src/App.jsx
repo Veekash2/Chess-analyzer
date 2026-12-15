@@ -268,12 +268,8 @@ export default function App() {
         <div className="hero-brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="hero-logo" width="52" height="52" />
           <div>
-            <h1>Singh Master Chess</h1>
-            <p className="hero-tag">Chess was born in India as chaturanga. Study your games like a master.</p>
-            <p className="hero-theme-tip">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" /></svg>
-              Themes are changeable - press the palette button (top right) to switch to Cyberpunk, Futuristic, Classic Wood or Minimal.
-            </p>
+            <h1>Chaturanga</h1>
+            <p className="hero-tag">The Indian game that became chess. Study your games like a master.</p>
           </div>
         </div>
         <p className="hero-sub">Enter a Chess.com username to load every public game, see insights, review games with Stockfish and download them as PGN.</p>
@@ -304,19 +300,7 @@ export default function App() {
           </div>
         )}
         {status === 'error' && <p className="error">{error}</p>}
-        <div className="hero-links">
-          {page !== 'review' && <button className="link-btn hero-alt" onClick={() => openReview(null)}>Review a game from a PGN file →</button>}
-          {page !== 'puzzles' && <button className="link-btn hero-alt" onClick={() => setPage('puzzles')}>My puzzles{puzzles.puzzles.length ? ` (${puzzles.puzzles.length})` : ''} →</button>}
-          {page !== 'play' && <button className="link-btn hero-alt" onClick={() => setPage('play')}>Play a bot →</button>}
-          <InstallApp />
-          {page !== 'openings' && <button className="link-btn hero-alt" onClick={() => setPage('openings')}>Practise openings →</button>}
-          {page !== 'lessons' && <button className="link-btn hero-alt" onClick={() => setPage('lessons')}>Lessons →</button>}
-          {page !== 'calc' && <button className="link-btn hero-alt" onClick={() => setPage('calc')}>Calculation →</button>}
-          {page !== 'tactics' && <button className="link-btn hero-alt" onClick={() => setPage('tactics')}>Tactics →</button>}
-          {page !== 'endgames' && <button className="link-btn hero-alt" onClick={() => setPage('endgames')}>Endgames →</button>}
-          {page !== 'train' && <button className="link-btn hero-alt" onClick={() => setPage('train')}>Notation &amp; blindfold →</button>}
-          {page !== 'compare' && <button className="link-btn hero-alt" onClick={() => setPage('compare')}>Compare friends →</button>}
-        </div>
+        <div className="hero-links"><InstallApp /></div>
       </header>
 
       {player && (
@@ -357,9 +341,9 @@ export default function App() {
 
       {status === 'done' && rows.length === 0 && <section className="card"><p>This player has no public games yet.</p></section>}
 
-      {(hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(page) || puzzles.puzzles.length > 0) && (
+      {(
         <nav className="page-tabs" role="tablist" ref={tabsRef}>
-          {[['overview', 'Overview'], ['insights', 'Insights'], ['review', 'Game Review'], ['puzzles', 'Puzzles'], ['play', 'Play bots'], ['openings', 'Openings'], ['lessons', 'Lessons'], ['tactics', 'Tactics'], ['calc', 'Calculation'], ['endgames', 'Endgames'], ['train', 'Notation & Blindfold'], ['compare', 'Compare'], ['scout', 'Scout']].filter(([k]) => hasData || ['review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(k)).map(([k, label]) => (
+          {[['overview', hasData ? 'Overview' : 'Home'], ['insights', 'Insights'], ['review', 'Game Review'], ['puzzles', 'Puzzles'], ['play', 'Play bots'], ['openings', 'Openings'], ['lessons', 'Lessons'], ['tactics', 'Tactics'], ['calc', 'Calculation'], ['endgames', 'Endgames'], ['train', 'Notation & Blindfold'], ['compare', 'Compare'], ['scout', 'Scout']].filter(([k]) => hasData || ['overview', 'review', 'compare', 'puzzles', 'play', 'openings', 'lessons', 'scout', 'train', 'endgames', 'tactics', 'calc'].includes(k)).map(([k, label]) => (
             <button key={k} role="tab" aria-selected={page === k} className={page === k ? 'page-tab active' : 'page-tab'} onClick={() => setPage(k)}>
               {label}
               {k === 'puzzles' && puzzles.puzzles.some((p) => p.status !== 'solved') && <span className="badge">{puzzles.puzzles.filter((p) => p.status !== 'solved').length}</span>}
@@ -376,12 +360,34 @@ export default function App() {
       {page === 'openings' && <Page><OpeningsView rows={rows} username={fetchedFor} onPlayOut={(s) => { setBotStart(s); setPage('play') }} /></Page>}
       {!hasData && status !== 'loading' && ['overview', 'insights'].includes(page) && (
         <section className="card welcome">
-          <h3>Welcome</h3>
-          <div className="welcome-grid">
-            <div><strong>Your stats & insights</strong><span className="muted small">Enter your Chess.com username above.</span></div>
-            <button className="secondary" onClick={() => openReview(null)}><strong>Game Review</strong><span className="muted small">Analyse any game with Stockfish.</span></button>
-            <button className="secondary" onClick={() => setPage('puzzles')}><strong>My puzzles{puzzles.puzzles.length ? ` (${puzzles.puzzles.length})` : ''}</strong><span className="muted small">Practise the mistakes from your games.</span></button>
-            <button className="secondary" onClick={() => setPage('compare')}><strong>Compare friends</strong><span className="muted small">Ratings, form and head-to-head.</span></button>
+          <h3>Start here</h3>
+          <p className="muted welcome-lead">Enter a Chess.com username above for your stats and insights, or open a tool below. None of them need an account.</p>
+          <div className="tool-groups">
+            <div className="tool-group">
+              <h4>Your games</h4>
+              <ul>
+                <li><button className="secondary" onClick={() => openReview(null)}><strong>Game Review</strong><span className="muted small">Analyse any game with Stockfish.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('puzzles')}><strong>My puzzles{puzzles.puzzles.length ? ` (${puzzles.puzzles.length})` : ''}</strong><span className="muted small">Practise the mistakes from your games.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('compare')}><strong>Compare friends</strong><span className="muted small">Ratings, form and head-to-head.</span></button></li>
+              </ul>
+            </div>
+            <div className="tool-group">
+              <h4>Practise</h4>
+              <ul>
+                <li><button className="secondary" onClick={() => setPage('play')}><strong>Play a bot</strong><span className="muted small">A full game against the engine.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('openings')}><strong>Openings</strong><span className="muted small">Learn and drill opening lines.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('tactics')}><strong>Tactics</strong><span className="muted small">Find the winning move.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('endgames')}><strong>Endgames</strong><span className="muted small">Convert won positions.</span></button></li>
+              </ul>
+            </div>
+            <div className="tool-group">
+              <h4>Learn</h4>
+              <ul>
+                <li><button className="secondary" onClick={() => setPage('lessons')}><strong>Lessons</strong><span className="muted small">Step-by-step chess courses.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('calc')}><strong>Calculation</strong><span className="muted small">See further ahead.</span></button></li>
+                <li><button className="secondary" onClick={() => setPage('train')}><strong>Notation & blindfold</strong><span className="muted small">Read the board without looking.</span></button></li>
+              </ul>
+            </div>
           </div>
         </section>
       )}
@@ -572,7 +578,7 @@ export default function App() {
       <footer className="site-footer">
         <div className="toran-line" aria-hidden="true" />
         <DataBackup />
-        <p><strong>Singh Master Chess</strong> · Game data comes live from the public Chess.com API. Analysis runs in your browser; nothing is stored or sent anywhere else.</p>
+        <p><strong>Chaturanga</strong> · Game data comes live from the public Chess.com API. Analysis runs in your browser; nothing is stored or sent anywhere else.</p>
       </footer>
     </div>
   )

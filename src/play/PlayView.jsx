@@ -453,7 +453,7 @@ function Game({ setup, onExit, onReview }) {
       if (tc && clkHist.current[i] != null) g.setComment(`[%clk ${pgnClock(clkHist.current[i])}]`)
     })
     const res = result ? (result.winner === 'draw' ? '1/2-1/2' : (result.winner === 'me') === (me === 'w') ? '1-0' : '0-1') : '*'
-    g.header('Event', 'Singh Master Chess vs bot', 'Site', 'Singh Master Chess', 'Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+    g.header('Event', 'Chaturanga vs bot', 'Site', 'Chaturanga', 'Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       'White', me === 'w' ? 'You' : `${bot.name} (bot)`, 'Black', me === 'b' ? 'You' : `${bot.name} (bot)`,
       'WhiteElo', me === 'w' ? '?' : String(bot.rating), 'BlackElo', me === 'b' ? '?' : String(bot.rating), 'Result', res,
       'Termination', result ? `${result.text} ${result.reason}` : '',

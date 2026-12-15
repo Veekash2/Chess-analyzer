@@ -1,4 +1,4 @@
-# Singh Master Chess
+# Chaturanga
 
 A React web app that pulls every public game for a Chess.com username and turns it into stats, insights and engine-powered game reviews. Everything runs in the browser.
 

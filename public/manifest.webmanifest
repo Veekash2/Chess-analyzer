@@ -1,6 +1,6 @@
 {
-  "name": "Singh Master Chess",
-  "short_name": "Singh Chess",
+  "name": "Chaturanga",
+  "short_name": "Chaturanga",
   "description": "Analyse your Chess.com games, review them with an engine, learn openings, solve your own puzzles and play bots.",
   "id": "./",
   "start_url": "./",

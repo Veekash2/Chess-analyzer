@@ -1,4 +1,4 @@
-// Singh Master Chess desktop app.
+// Chaturanga desktop app.
 // It opens the hosted site, so every update you publish to the website shows up in the app
 // automatically. The site's service worker caches it, so it also works offline after the first
 // launch. If the very first launch is offline, a copy of the site bundled in the app is shown.
@@ -51,7 +51,7 @@ async function restoreIfEmpty(win) {
 function createWindow() {
   const win = new BrowserWindow({
     width: 1300, height: 880, minWidth: 380, minHeight: 500,
-    backgroundColor: '#fbf3e4', title: 'Singh Master Chess', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#fbf3e4', title: 'Chaturanga', icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true },
   })

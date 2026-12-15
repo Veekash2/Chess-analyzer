@@ -26,7 +26,7 @@ export default function DataBackup() {
     const now = new Date()
     try { localStorage.setItem(LAST, now.toISOString()) } catch { /* ignore */ }
     const body = JSON.stringify({ app: APP, version: 1, saved: now.toISOString(), data: collect() })
-    return { file: new File([body], `singh-chess-backup-${stamp(now)}.json`, { type: 'application/json' }), count: Object.keys(collect()).length, now }
+    return { file: new File([body], `chaturanga-backup-${stamp(now)}.json`, { type: 'application/json' }), count: Object.keys(collect()).length, now }
   }
   const done = (now, count, how) => { setLast(now.toISOString()); setMsg({ ok: true, text: `Backup ${how} - ${count} saved items.` }) }
 
@@ -42,7 +42,7 @@ export default function DataBackup() {
   const canShare = typeof navigator !== 'undefined' && navigator.canShare?.({ files: [new File(['x'], 'x.json', { type: 'application/json' })] })
   const share = async () => {
     const { file, count, now } = makeFile()
-    try { await navigator.share({ files: [file], title: 'Singh Master Chess backup' }); done(now, count, 'shared') } catch (e) { if (e?.name !== 'AbortError') setMsg({ ok: false, text: 'Sharing failed - use Download instead.' }) }
+    try { await navigator.share({ files: [file], title: 'Chaturanga backup' }); done(now, count, 'shared') } catch (e) { if (e?.name !== 'AbortError') setMsg({ ok: false, text: 'Sharing failed - use Download instead.' }) }
   }
 
   const restore = async (e) => {
@@ -51,7 +51,7 @@ export default function DataBackup() {
     if (!f) return
     let parsed
     try { parsed = JSON.parse(await f.text()) } catch { setMsg({ ok: false, text: 'That file isn\'t a backup (it couldn\'t be read).' }); return }
-    if (parsed?.app !== APP || typeof parsed.data !== 'object') { setMsg({ ok: false, text: 'That file isn\'t a Singh Master Chess backup.' }); return }
+    if (parsed?.app !== APP || typeof parsed.data !== 'object') { setMsg({ ok: false, text: 'That file isn\'t a Chaturanga backup.' }); return }
     const entries = Object.entries(parsed.data).filter(([k, v]) => k.startsWith(PREFIX) && typeof v === 'string')
     const when = parsed.saved ? new Date(parsed.saved).toLocaleString() : 'an unknown date'
     if (!window.confirm(`Restore the backup from ${when}?\n\nThis replaces the progress currently on this device (${entries.length} saved items in the backup). It can't be undone - make a backup of this device first if you want to keep it.`)) return

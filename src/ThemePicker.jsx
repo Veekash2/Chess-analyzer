@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 export const THEMES = [
-  { id: 'indian', name: 'Singh (Indian)', note: 'Maroon, saffron and gold', swatch: ['#7a1f3d', '#e8771e', '#e8c879'] },
+  { id: 'indian', name: 'Indian', note: 'Maroon, saffron and gold', swatch: ['#7a1f3d', '#e8771e', '#e8c879'] },
   { id: 'cyberpunk', name: 'Cyberpunk', note: 'Neon pink and cyan at night', swatch: ['#0d0221', '#ff2a6d', '#05d9e8'] },
   { id: 'futuristic', name: 'Futuristic', note: 'Glass panels, ice-blue glow', swatch: ['#0a1428', '#4cc9f0', '#e0f4ff'] },
   { id: 'classic', name: 'Classic Wood', note: 'Walnut, cream and brass', swatch: ['#4a2e1f', '#b58863', '#f0d9b5'] },

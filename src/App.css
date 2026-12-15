@@ -443,7 +443,7 @@ footer { margin-top: 28px; }
 .board-wrap [data-piece] { cursor: grab; }
 
 /* =====================================================================
-   Singh Master Chess - Indian theme layer (loaded last, overrides above)
+   Chaturanga - Indian theme layer (loaded last, overrides above)
    ===================================================================== */
 /* header: maroon banner, gold brand, mandala, toran fringe */
 .hero { position: relative; overflow: hidden; color: #fbefd9; padding: 28px 24px 34px; border-radius: 18px;
@@ -1174,3 +1174,13 @@ p.storage-warn { display: block; padding: 6px 10px; margin: 0; }
 .gaja-bubble { position: relative; flex: 1; background: #fff; color: #1b2a4a; border: 2px solid #1b2a4a; border-radius: 14px; padding: 8px 10px; font-size: .9rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 .gaja-bubble::before { content: ''; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-right-color: #1b2a4a; border-left: 0; }
 @keyframes gaja-pop { 0% { transform: translateY(30px) scale(.6); opacity: 0 } 100% { transform: none; opacity: 1 } }
+
+/* Home: grouped tool directory */
+.welcome-lead { margin: 0 0 16px; max-width: 62ch; }
+.tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px 24px; }
+.tool-group h4 { margin: 0 0 8px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); font-weight: 600; }
+.tool-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tool-group button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-weight: 400; transition: border-color .15s, background-color .15s; }
+.tool-group button:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+.tool-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hero-links:empty { display: none; }
