@@ -87,7 +87,8 @@ const material = (fen, color) => {
   return t
 }
 
-/** A real sacrifice: after the move and the engine's best play, the mover is still down 2+ points. */
+/** A real sacrifice: after the move and the engine's best play, the mover is still down material
+ *  (a bishop for two pawns, the classic Bxh6, counts: that is one point). */
 function sacrificeInLine(fenBefore, move, replyUci) {
   const start = material(fenBefore, move.color)
   const c = new Chess(move.after)
@@ -99,7 +100,7 @@ function sacrificeInLine(fenBefore, move, replyUci) {
     if (i % 2 === 1) after.push(material(c.fen(), move.color) - start)
   }
   if (!after.length) return false
-  return Math.max(...after) <= -2
+  return Math.max(...after) <= -1
 }
 
 /** Squares of `color`'s pieces (knight or bigger) that the opponent can take for less than they are worth. */
@@ -126,14 +127,40 @@ const uciMove = (fen, u) => {
 }
 
 /**
+ * If the opponent takes the piece on `square`, does the mover really stay behind? False when no
+ * capture is legal (pinned attacker), or when the mover simply wins the material straight back.
+ */
+function costsMaterial(move, square, points = 1) {
+  const start = material(move.before, move.color)
+  const c = new Chess(move.after)
+  const takes = c.moves({ verbose: true }).filter((t) => t.to === square && t.captured)
+  return takes.some((t) => {
+    c.move(t)
+    const now = material(c.fen(), move.color) - start
+    let back = 0
+    for (const r of c.moves({ verbose: true })) {
+      if (r.san.includes('#')) continue
+      if (!r.captured) continue
+      c.move(r)
+      const retaken = c.moves({ verbose: true }).some((x) => x.to === r.to)
+      c.undo()
+      back = Math.max(back, VAL[r.captured] - (retaken ? VAL[r.piece] || 0 : 0))
+    }
+    c.undo()
+    return now + back <= -points
+  })
+}
+
+/**
  * Was this move a real sacrifice (not a trade, not something already lost)?
  *  - accepted: the move puts a piece en prise, the engine's best reply takes it,
- *    and after the best line the mover is still 2+ points down;
- *  - offered: the move newly leaves a rook or queen hanging to a smaller piece and
+ *    and the mover is down material after the best line, or 2+ points down right away
+ *    (winning it back later, as in Bxh7+ Kxh7 Ng5+, is the point of the sacrifice);
+ *  - offered: the move newly leaves a piece (knight or bigger) to be taken at a real cost and
  *    the engine's best reply declines it (because taking it loses).
  */
 function sacrificeKind(move, replyUci) {
-  if (move.piece === 'k' || move.san.includes('+')) return null
+  if (move.piece === 'k') return null
   const before = new Set(hangingSquares(move.before, move.color).map((h) => h.square))
   const fresh = hangingSquares(move.after, move.color).filter((h) => !before.has(h.square) || h.square === move.to)
   if (!fresh.length) return null
@@ -141,10 +168,11 @@ function sacrificeKind(move, replyUci) {
   const reply = replyUci[0] ? uciMove(move.after, replyUci[0]) : null
   const gained = move.captured ? VAL[move.captured] : 0
 
-  if (reply?.captured && freshSquares.has(reply.to) && VAL[reply.captured] >= 3 && sacrificeInLine(move.before, move, replyUci)) {
+  if (reply?.captured && freshSquares.has(reply.to) && VAL[reply.captured] >= 3
+    && (sacrificeInLine(move.before, move, replyUci) || costsMaterial(move, reply.to, 2))) {
     return { kind: 'accepted', piece: reply.captured }
   }
-  const big = fresh.filter((h) => VAL[h.type] >= 5 && VAL[h.type] - gained >= 2).sort((a, b) => VAL[b.type] - VAL[a.type])[0]
+  const big = fresh.filter((h) => VAL[h.type] - gained >= 2 && costsMaterial(move, h.square)).sort((a, b) => VAL[b.type] - VAL[a.type])[0]
   if (big && !(reply && reply.to === big.square)) return { kind: 'offered', piece: big.type }
   return null
 }
@@ -256,10 +284,13 @@ export function classifyGame(game, fens, evals, openings = globalThis.__openingB
       const gap = wBest - winPct(sSecond.mate != null ? { mate: sSecond.mate } : { cp: sSecond.cp })
       if (gap >= 15 && wBest > 20 && wBest < 92) cls = 'great'
     }
-    // Brilliant: a sound sacrifice - the best (or near-best) move, not played from an already
-    // crushing position, and you are not worse after it
+    // Brilliant: a sound sacrifice - the best (or near-best) move, you are not worse after it, and
+    // you would not be winning easily without it. (Judged on the alternative, not on the move
+    // itself: a sacrifice that forces mate makes the position "100% won" and must still count.)
+    const alt = isBest ? second && scoreFor({ lines: [second] }, color) : sBest
+    const easyWithout = alt ? winPct(alt) >= 90 : false
     let sacrifice = null
-    if (['best', 'great', 'excellent'].includes(cls) && loss <= 0.02 && wBest < 95 && wAfter >= 45) {
+    if (['best', 'great', 'excellent'].includes(cls) && loss <= 0.02 && !easyWithout && wAfter >= 45) {
       sacrifice = sacrificeKind(m, after.lines[0]?.pv || [])
       if (sacrifice) cls = 'brilliant'
     }
