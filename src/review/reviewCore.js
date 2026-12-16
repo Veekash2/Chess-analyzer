@@ -4,6 +4,7 @@
 import { Chess } from 'chess.js'
 import { parseMovetext } from '../insights/analyzeGame.js'
 import { explainMove } from './explain.js'
+import { trickyKind } from './tricky.js'
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
@@ -13,6 +14,7 @@ export const CLASSES = {
   great: { label: 'Great', icon: '!', color: '#5b8bd6' },
   best: { label: 'Best', icon: '★', color: '#7fae3c' },
   excellent: { label: 'Excellent', icon: '✓', color: '#86b84e' },
+  tricky: { label: 'Tricky', icon: '!?', color: '#a56bd6' },
   good: { label: 'Good', icon: '✓', color: '#8f9e7c' },
   book: { label: 'Book', icon: 'B', color: '#a88763' },
   forced: { label: 'Forced', icon: '→', color: '#8a8984' },
@@ -21,7 +23,7 @@ export const CLASSES = {
   miss: { label: 'Miss', icon: '✗', color: '#e0605a' },
   blunder: { label: 'Blunder', icon: '??', color: '#d63a3a' },
 }
-export const COUNT_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder']
+export const COUNT_ORDER = ['brilliant', 'great', 'best', 'excellent', 'tricky', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder']
 
 const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ')
 
@@ -177,6 +179,16 @@ function sacrificeKind(move, replyUci) {
   return null
 }
 
+/**
+ * Limits for a Brilliant move. Like Chess.com, more generous to lower-rated players:
+ * full leniency up to 1400, strict from 2200.
+ *  loss: how far from the best move (0-1), after: lowest win% afterwards, easy: win% that counts as already winning
+ */
+export function brilliantLimits(rating) {
+  const strict = Math.max(0, Math.min(1, ((rating > 0 ? rating : 1500) - 1400) / 800))
+  return { loss: 0.04 - 0.02 * strict, after: 40 + 5 * strict, easy: 95 - 5 * strict }
+}
+
 /** Runs the engine over every position, reporting progress, then classifies the game. */
 export async function reviewGame(game, evaluate, { depth = 14, onProgress, signal, openings } = {}) {
   const fens = [game.moves[0].before, ...game.moves.map((m) => m.after)]
@@ -236,6 +248,8 @@ export function phaseOf(fen, ply, book) {
 export function classifyGame(game, fens, evals, openings = globalThis.__openingBook || {}) {
   openings = openings || {}
   const { clocks } = game.pgn ? parseMovetext(game.pgn) : { clocks: [] }
+  const headers = game.headers || {}
+  const ratingOf = (c) => +(c === 'w' ? headers.WhiteElo : headers.BlackElo) || null
   const moves = []
   let inBook = true
   let openingName = ''
@@ -288,11 +302,31 @@ export function classifyGame(game, fens, evals, openings = globalThis.__openingB
     // you would not be winning easily without it. (Judged on the alternative, not on the move
     // itself: a sacrifice that forces mate makes the position "100% won" and must still count.)
     const alt = isBest ? second && scoreFor({ lines: [second] }, color) : sBest
-    const easyWithout = alt ? winPct(alt) >= 90 : false
+    const limits = brilliantLimits(ratingOf(color))
+    const easyWithout = alt ? winPct(alt) >= limits.easy : false
     let sacrifice = null
-    if (['best', 'great', 'excellent'].includes(cls) && loss <= 0.02 && !easyWithout && wAfter >= 45) {
+    if (['best', 'great', 'excellent', 'good'].includes(cls) && loss <= limits.loss && !easyWithout && wAfter >= limits.after) {
       sacrifice = sacrificeKind(m, after.lines[0]?.pv || [])
       if (sacrifice) cls = 'brilliant'
+    }
+
+    // Tricky: a Good move or Inaccuracy that sets a real problem (accuracy is still scored as normal)
+    let tricky = null
+    if (cls === 'good' || cls === 'inaccuracy') {
+      const them = color === 'w' ? 'b' : 'w'
+      const reply2 = after.lines[1]
+      const bestMove = bestUci ? uciMove(m.before, bestUci) : null
+      tricky = trickyKind(m, {
+        prevMove: game.moves[i - 1],
+        sacrifice: sacrificeKind(m, after.lines[0]?.pv || []),
+        bestSan: bestMove?.san,
+        bestSacrifice: bestMove ? sacrificeKind(bestMove, (best.pv || []).slice(1)) : null,
+        reply: after.lines[0]?.pv?.[0] ? uciMove(m.after, after.lines[0].pv[0]) : null,
+        replyGap: reply2 ? winPct(scoreFor(after, them)) - winPct(scoreFor({ lines: [reply2] }, them)) : null,
+        replies: new Chess(m.after).moves().length,
+        rating: ratingOf(color),
+      })
+      if (tricky) { tricky.base = cls; cls = 'tricky' }
     }
 
     const accuracy = cls === 'book' || cls === 'forced' ? 100 : moveAccuracy(wBest - wAfter)
@@ -308,7 +342,7 @@ export function classifyGame(game, fens, evals, openings = globalThis.__openingB
       replyLine: after.lines[0]?.pv ? pvToSan(m.after, after.lines[0].pv, 6) : [],
       phase: phaseOf(m.before, i, bookHit),
       captured: m.captured, piece: m.piece, isCheck: m.san.includes('+'), isMate: m.san.includes('#'),
-      isCastle: m.san.startsWith('O-O'), promotion: m.promotion, sacrifice,
+      isCastle: m.san.startsWith('O-O'), promotion: m.promotion, sacrifice, tricky,
     })
   }
   for (const mv of moves) {
@@ -391,6 +425,10 @@ function coachText(mv, moves, openingName) {
       return `The engine's top choice. ${motif(mv)}`.trim()
     case 'excellent':
       return `Very close to the best move. ${motif(mv)} ${best ? `The engine slightly preferred ${best}.` : ''}`.trim()
+    case 'tricky': {
+      const why = mv.tricky?.kind === 'sacrifice' ? `offers your ${NAMES[mv.tricky.piece]}` : mv.tricky?.kind === 'fork' ? `sets up a ${mv.tricky.text}` : mv.tricky?.kind === 'discovered' ? `gives a ${mv.tricky.text}` : mv.tricky?.text
+      return `A tricky move! It ${why}${mv.replyLine[0] ? `, and ${mv.replyLine[0]} is by far the best answer` : ''}. Objectively ${best} was stronger.`
+    }
     case 'good':
       return `A reasonable move, but ${best} was more precise.`
     case 'inaccuracy':

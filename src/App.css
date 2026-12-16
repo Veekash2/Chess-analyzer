@@ -383,7 +383,7 @@ footer { margin-top: 28px; }
 .mv.on { background: color-mix(in oklab, var(--accent) 35%, transparent); font-weight: 800; }
 .mv.cls-inaccuracy span:last-child { color: #e3b23c; } .mv.cls-mistake span:last-child { color: #e8833a; }
 .mv.cls-blunder span:last-child, .mv.cls-miss span:last-child { color: #e0605a; }
-.mv.cls-brilliant span:last-child { color: #1fb5a8; } .mv.cls-great span:last-child { color: #5b8bd6; }
+.mv.cls-brilliant span:last-child { color: #1fb5a8; } .mv.cls-great span:last-child { color: #5b8bd6; } .mv.cls-tricky span:last-child { color: #a56bd6; }
 
 .eval-graph svg { display: block; width: 100%; cursor: pointer; border-radius: 6px; }
 .eg-bg { fill: #3a3a37; } .eg-white { fill: #f2f1ed; } .eg-mid { stroke: #8a8984; stroke-dasharray: 3 3; } .eg-cursor { stroke: var(--accent); stroke-width: 2; }

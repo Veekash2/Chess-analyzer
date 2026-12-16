@@ -149,6 +149,7 @@ const REACT = {
   great: [['{m}! Great move.'], ['Nice find.', '{m} is a great move.'], ['{m}.', "That's the only good move here, and you found it."]],
   best: [['{m}.', "That's the best move."], ['Nice.', '{m}, exactly what the engine wanted.'], ['{m}.', 'Perfect, the top engine move.'], ['Good stuff.', '{m} is best.']],
   excellent: [['{m}.', 'Very good move.'], ['{m}.', 'Excellent, almost as good as the best move.'], ['Good, {m}.', 'That keeps everything under control.']],
+  tricky: [['Ooh, {m}.', "That's a tricky move."], ['{m}.', 'Sneaky. Not the best move, but hard to answer.']],
   good: [['{m}.', "That's fine."], ['{m}.', 'A decent move, though there was a little better.'], ['{m}.', 'OK, a reasonable choice.']],
   book: [['{m}.', 'Still in the opening book.'], ['{m}, a book move.'], ['{m}.', 'Standard theory so far.']],
   forced: [['{m}.', 'This was the only move.'], ['{m}, forced.']],
@@ -163,6 +164,7 @@ const HYPE = {
   great: [['Ooh, {m}!', 'Great move, only move, and you found it!'], ['{m}!', 'Huge. That is a great move!']],
   best: [['{m}.', 'Best move. Easy game.'], ['{m}!', 'Top engine move, love to see it.'], ['Yes!', '{m}, exactly right.'], ['{m}.', 'Clean. The engine approves.']],
   excellent: [['{m}.', 'Very nice, very nice.'], ['{m}.', 'Solid stuff, chat.']],
+  tricky: [['Ooh, {m}!', 'That is sneaky, chat!'], ['{m}!', 'Tricky, tricky. Can they find the answer?']],
   good: [['{m}.', "It's fine, it's fine."], ['{m}.', 'Playable. Not the best, but playable.']],
   book: [['{m}.', 'Still in theory, we know this.'], ['{m}.', 'Book move, standard stuff.'], ['{m}.', 'Opening prep, let us go.']],
   forced: [['{m}.', 'Only move, had to play it.']],
@@ -176,6 +178,7 @@ const CALM = {
   great: [['{m}.', 'A great move. The only one that holds.']],
   best: [['{m}.', 'The best move.'], ['{m}.', 'Precise. That is best.'], ['{m}.', 'Exactly right.']],
   excellent: [['{m}.', 'An excellent, sensible move.'], ['{m}.', 'Very good.']],
+  tricky: [['{m}.', 'A tricky move. It asks a difficult question.']],
   good: [['{m}.', 'A reasonable move.'], ['{m}.', 'Fine, though there was a little better.']],
   book: [['{m}.', 'A book move.'], ['{m}.', 'Still following theory.']],
   forced: [['{m}.', 'The only move.']],
@@ -193,7 +196,7 @@ const BORING = /^(a standard opening move|book move|standard theory)\.?$/i
 /** What to say for one reviewed move. Returns { text, pitch }. */
 const OPP_REACT = {
   brilliant: 'A brilliant move by your opponent.', great: 'A great move by your opponent.', best: 'Your opponent found the best move.',
-  excellent: 'A good move by your opponent.', good: 'A decent move by your opponent.', book: 'A book move.', forced: 'The only move for your opponent.',
+  excellent: 'A good move by your opponent.', tricky: 'A tricky move by your opponent.', good: 'A decent move by your opponent.', book: 'A book move.', forced: 'The only move for your opponent.',
   inaccuracy: 'A small inaccuracy by your opponent.', mistake: 'Your opponent made a mistake!', miss: 'Your opponent missed something.', blunder: 'Your opponent blundered!',
 }
 

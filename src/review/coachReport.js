@@ -175,6 +175,7 @@ export function playerReport(result, color, { headers = {}, rating = 0 } = {}) {
   // strengths
   if (side.counts.brilliant) strengths.push({ title: `${side.counts.brilliant} brilliant move${side.counts.brilliant > 1 ? 's' : ''}`, detail: 'A sound sacrifice - well spotted.' })
   if (side.counts.great) strengths.push({ title: `${side.counts.great} great move${side.counts.great > 1 ? 's' : ''}`, detail: 'Found the only move that kept the position together.' })
+  if (side.counts.tricky) strengths.push({ title: `${side.counts.tricky} tricky move${side.counts.tricky > 1 ? 's' : ''}`, detail: 'Not the engine\'s first choice, but hard to answer.' })
   if (side.accuracy >= 85) strengths.push({ title: 'Accurate play', detail: `${side.accuracy.toFixed(1)} accuracy over the game.` })
   if (!side.counts.blunder && !side.counts.mistake && mine.length >= 15) strengths.push({ title: 'No mistakes or blunders', detail: 'Clean, solid game.' })
   const low = Math.min(...mine.map((m) => m.wAfter))

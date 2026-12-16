@@ -155,11 +155,11 @@ function AddPuzzles({ result, headers, pgn, color, puzzles, onOpenPuzzles }) {
 
 const DEPTHS = [[12, 'Fast'], [16, 'Standard'], [20, 'Deep']]
 const VERDICT = {
-  brilliant: 'is brilliant', great: 'is a great move', best: 'is best', excellent: 'is excellent', good: 'is good',
+  brilliant: 'is brilliant', great: 'is a great move', best: 'is best', excellent: 'is excellent', tricky: 'is a tricky move', good: 'is good',
   book: 'is a book move', forced: 'is forced', inaccuracy: 'is an inaccuracy', mistake: 'is a mistake', miss: 'is a miss', blunder: 'is a blunder',
 }
-const NOTABLE = new Set(['brilliant', 'great', 'best', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder', 'forced'])
-const GRAPH_DOTS = new Set(['brilliant', 'great', 'mistake', 'miss', 'blunder'])
+const NOTABLE = new Set(['brilliant', 'great', 'best', 'tricky', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder', 'forced'])
+const GRAPH_DOTS = new Set(['brilliant', 'great', 'tricky', 'mistake', 'miss', 'blunder'])
 const cache = new Map() // pgn+depth -> result, kept while the page is open
 
 export function ClassIcon({ cls, size = 18 }) {
@@ -588,7 +588,8 @@ export function opponentView(mv, oppName = 'Your opponent') {
     const chance = reply ? ` Your best reply is ${reply}${mv.replyLine.length > 1 ? ` (${mv.replyLine.slice(0, 3).join(' ')})` : ''} - this is your chance to punish it.` : ''
     return `${who} played ${mv.san}, ${ARTICLE[mv.cls]}.${chance}`
   }
-  const quality = { brilliant: 'a brilliant move', great: 'a great move', best: 'the best move', excellent: 'an excellent move', good: 'a good move', forced: 'the only move' }[mv.cls] || 'a move'
+  if (mv.cls === 'tricky') return `${who} played ${mv.san}, a tricky move.${reply ? ` Careful: ${reply} is by far your best answer.` : ''}`
+  const quality = { brilliant: 'a brilliant move', great: 'a great move', best: 'the best move', excellent: 'an excellent move', tricky: 'a tricky move', good: 'a good move', forced: 'the only move' }[mv.cls] || 'a move'
   return `${who} played ${mv.san}, ${quality}.${reply ? ` Your best reply is ${reply}.` : ''}`
 }
 
@@ -1085,7 +1086,7 @@ export default function ReviewView({ initialPgn, username, rows, puzzles, onOpen
                 <Coach mv={mv} showBest={showBest} setShowBest={setShowBest} onNext={() => seek(ply + 1)}
                   mine={mv.color === reviewer} oppName={players?.[mv.color]?.name}
                   onExplain={!['book', 'forced'].includes(mv.cls) && (mv.replyLine.length || mv.bestLine.length) ? () => openExplain(mv) : null}
-                  onRetry={['inaccuracy', 'mistake', 'miss', 'blunder'].includes(mv.cls) && mv.bestUci ? () => startRetry(mv.ply) : null} />
+                  onRetry={['tricky', 'inaccuracy', 'mistake', 'miss', 'blunder'].includes(mv.cls) && mv.bestUci ? () => startRetry(mv.ply) : null} />
                 <MoveList result={result} ply={ply} onSeek={seek} />
                 <button className="link-btn" onClick={() => seek(0)}>← Back to summary</button>
               </>
