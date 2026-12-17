@@ -265,17 +265,22 @@ function PgnInput({ onLoad, rows, onPickRow }) {
 /* ------------------------------------------------------------------ eval graph */
 /**
  * The moves that changed the game most: biggest swing in winning chances, seen from the
- * reviewer's side. Returns up to `max` moments in game order.
+ * reviewer's side. Returns up to `max` moments in game order. With `brilliants`, the reviewer's own
+ * brilliant moves are always listed too: a sacrifice that keeps a good position good barely moves
+ * the evaluation, so it would never make it on swing alone.
  */
-export function turningPoints(result, reviewer, max = 5) {
+export function turningPoints(result, reviewer, max = 5, brilliants = false) {
   const wp = result.evals.map((e) => { const t = e.lines[0]; return winPct(t.mate != null ? { mate: t.mate } : { cp: t.cp }) })
   const mine = (w) => Math.round(reviewer === 'w' ? w : 100 - w)
-  return result.moves
+  const all = result.moves
     .map((m) => ({ m, before: mine(wp[m.ply - 1]), after: mine(wp[m.ply]) }))
     .map((x) => ({ ...x, swing: x.after - x.before }))
+  const top = all
     .filter((x) => Math.abs(x.swing) >= 10 && !['book', 'forced'].includes(x.m.cls))
     .sort((a, b) => Math.abs(b.swing) - Math.abs(a.swing))
     .slice(0, max)
+  const extra = brilliants ? all.filter((x) => x.m.cls === 'brilliant' && x.m.color === reviewer && !top.includes(x)) : []
+  return [...top, ...extra]
     .sort((a, b) => a.m.ply - b.m.ply)
     .map((x, i) => ({ ...x, n: i + 1 }))
 }
@@ -285,6 +290,7 @@ function momentText({ m, before, after, swing }, result, reviewer) {
   const label = CLASSES[m.cls].label.toLowerCase()
   const chances = `${before}% → ${after}%`
   if (m.color === reviewer) {
+    if (m.cls === 'brilliant') return m.text
     if (swing < 0) return `You played ${m.san} (${label}). Your winning chances fell ${chances}.${m.bestSan && m.bestSan !== m.san ? ` ${m.bestSan} was better.` : ''}`
     return `${m.san} (${label}) - your winning chances rose ${chances}.`
   }
@@ -362,7 +368,7 @@ function VerdictBubble({ result, players, reviewer, onSeek }) {
 }
 
 function TurningPoints({ result, reviewer, onSeek }) {
-  const tps = turningPoints(result, reviewer)
+  const tps = turningPoints(result, reviewer, 5, true)
   if (!tps.length) return <p className="muted small">No big swings - a steady game from start to finish.</p>
   return (
     <ol className="turning-points">
@@ -407,7 +413,7 @@ function EvalGraph({ result, ply, onSeek, reviewer = 'w' }) {
         {result.moves.map((m) => GRAPH_DOTS.has(m.cls) && (
           <circle key={m.ply} cx={pts[m.ply][0]} cy={pts[m.ply][1]} r="3.5" fill={CLASSES[m.cls].color} stroke="#111" strokeWidth="1" />
         ))}
-        {turningPoints(result, reviewer).map((x) => (
+        {turningPoints(result, reviewer, 5, true).map((x) => (
           <g key={`tp${x.m.ply}`} className="eg-tp">
             <circle cx={pts[x.m.ply][0]} cy={Math.min(H - 8, Math.max(8, pts[x.m.ply][1]))} r="7" />
             <text x={pts[x.m.ply][0]} y={Math.min(H - 8, Math.max(8, pts[x.m.ply][1])) + 3.5} textAnchor="middle">{x.n}</text>

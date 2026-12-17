@@ -417,8 +417,8 @@ function coachText(mv, moves, openingName) {
       return 'The only legal move.'
     case 'brilliant':
       return mv.sacrifice?.kind === 'offered'
-        ? `Brilliant! You leave your ${NAMES[mv.sacrifice.piece]} hanging - but taking it would cost your opponent the game. The engine's top choice.`
-        : `A brilliant sacrifice! Giving up the ${NAMES[mv.sacrifice?.piece || mv.piece]} looks risky, but the engine says it is the strongest continuation.`
+        ? `Brilliant! You leave your ${NAMES[mv.sacrifice.piece]} hanging - but taking it would be a mistake.${mv.san === best ? " The engine's top choice." : ''}`
+        : `A brilliant sacrifice! Giving up the ${NAMES[mv.sacrifice?.piece || mv.piece]} looks risky, but ${mv.san === best ? 'the engine says it is the strongest continuation' : 'it works, and it is very close to the best move'}.`
     case 'great':
       return 'A great find - the only move that keeps your position on track. Every alternative was clearly worse.'
     case 'best':
